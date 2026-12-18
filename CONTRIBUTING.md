@@ -28,4 +28,13 @@ Thanks for helping. Forks and pull requests are welcome.
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+By contributing you agree to two things:
+
+1. Your contribution is licensed under the [GNU Affero General Public License v3.0](LICENSE) of
+   this project.
+2. You grant Solytics GmbH a perpetual, worldwide, non-exclusive, royalty-free and irrevocable
+   right to use, modify and distribute your contribution under other license terms as well,
+   including commercial licenses. Solytics offers the project under such a commercial license
+   besides the AGPL, and can only do so if it holds these rights for every contribution.
+
+You confirm that you wrote the contribution yourself or have the right to submit it on these terms.

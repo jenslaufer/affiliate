@@ -177,4 +177,6 @@ Spec first: change `api/openapi.yaml`, run `make gen`, then write the failing te
 
 - Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
 - Security issues: please report them privately, as described in [SECURITY.md](SECURITY.md).
-- License: [MIT](LICENSE), © Solytics GmbH.
+- License: [AGPL-3.0](LICENSE), © Solytics GmbH. Offering a modified version to users over a network
+  requires publishing your changes under the same license; a commercial license without that
+  obligation is available from Solytics GmbH (solytics.de).
