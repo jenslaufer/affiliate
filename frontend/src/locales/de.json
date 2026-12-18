@@ -1,0 +1,726 @@
+{
+  "common": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "create": "Anlegen",
+    "search": "Suchen",
+    "loading": "Lädt…",
+    "more": "Mehr",
+    "back": "Zurück",
+    "notFound": "Nicht gefunden",
+    "close": "Schließen",
+    "retry": "Erneut versuchen",
+    "loadMore": "Mehr laden",
+    "yes": "Ja",
+    "no": "Nein"
+  },
+  "nav": {
+    "settings": "Einstellungen",
+    "signOut": "Abmelden",
+    "partner": "Partner",
+    "dashboard": "Übersicht",
+    "links": "Links und Codes",
+    "ledger": "Provisionen",
+    "payouts": "Auszahlungen",
+    "admin": "Verwaltung",
+    "overview": "Übersicht",
+    "partners": "Partner",
+    "referrals": "Vermittlungen",
+    "misses": "Zuordnungslücken",
+    "products": "Produkte",
+    "issuers": "Aussteller",
+    "adminLedger": "Hauptbuch",
+    "adminPayouts": "Auszahlungsläufe",
+    "programs": "Programme"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "home": "Zur Startseite"
+  },
+  "startup": {
+    "failed": "Dein Konto konnte nicht geladen werden."
+  },
+  "auth": {
+    "signingIn": "Anmeldung läuft…",
+    "failed": "Die Anmeldung ist fehlgeschlagen."
+  },
+  "shell": {
+    "brand": "Partnerportal",
+    "sidebar": "Hauptnavigation",
+    "sections": "Bereiche",
+    "openNav": "Navigation öffnen",
+    "closeNav": "Navigation schließen"
+  },
+  "confirm": {
+    "title": "Bestätigen"
+  },
+  "toast": {
+    "dismiss": "Schließen"
+  },
+  "landing": {
+    "title": "Partnerprogramm",
+    "intro": "Empfiehl unsere Produkte weiter und verdiene eine Provision auf jeden zahlenden Kunden. Die Provision wird monatlich ausgezahlt.",
+    "cta": "Partner werden",
+    "products": "Produkte im Programm",
+    "loadFailed": "Die Produkte konnten nicht geladen werden.",
+    "terms": "Partnerbedingungen"
+  },
+  "apply": {
+    "title": "Partner werden",
+    "ref": "Dein Partnerlink",
+    "refHint": "3 bis 32 Zeichen: Kleinbuchstaben, Ziffern und Bindestriche.",
+    "terms": "Partnerbedingungen",
+    "accept": "Ich akzeptiere die {terms} (Version {version}).",
+    "termsRequired": "Bitte akzeptiere die Partnerbedingungen.",
+    "submit": "Bewerbung senden",
+    "termsLink": "Partnerbedingungen",
+    "productContext": "Bewerbung für das Partnerprogramm – {name}"
+  },
+  "status": {
+    "applied": {
+      "title": "Bewerbung eingegangen",
+      "text": "Wir prüfen deine Bewerbung und melden uns per E-Mail."
+    },
+    "rejected": {
+      "title": "Bewerbung abgelehnt",
+      "text": "Wir haben deine Bewerbung leider abgelehnt."
+    },
+    "suspended": {
+      "title": "Konto gesperrt",
+      "text": "Dein Partnerkonto ist derzeit gesperrt."
+    }
+  },
+  "terms": {
+    "title": "Partnerbedingungen",
+    "version": "Version 2026-11-24",
+    "versionOf": "Version {version}",
+    "note": "Verbindlich ist diese deutsche Fassung.",
+    "sections": [
+      {
+        "heading": "1. Vertragspartner und Geltung",
+        "paragraphs": [
+          "1.1 Diese Bedingungen gelten für die Teilnahme am Partnerprogramm von der Solytics GmbH, Hörsteiner Str. 20a, 63791 Karlstein a. Main (Amtsgericht Aschaffenburg, HRB 16879) („wir“) für die im Partnerbereich angezeigten Produkte (z. B. Bieterpost).",
+          "1.2 Je Produkt kann eine andere unserer Gesellschaften Vertragspartner und Aussteller der Gutschrift sein; sie ist im Partnerbereich und auf jeder Gutschrift genannt.",
+          "1.3 Mit der Bewerbung akzeptierst du diese Bedingungen in der angezeigten Version."
+        ]
+      },
+      {
+        "heading": "2. Teilnahme",
+        "paragraphs": [
+          "2.1 Die Teilnahme ist kostenlos. Wir prüfen jede Bewerbung und können sie ohne Angabe von Gründen ablehnen.",
+          "2.2 Nach der Freischaltung erhältst du einen persönlichen Partnerlink und auf Wunsch einen Gutscheincode.",
+          "2.3 Du musst volljährig sein. Teilnehmen als Unternehmer oder als Privatperson ist möglich; Pflichten nach §4 beachten."
+        ]
+      },
+      {
+        "heading": "3. Provision",
+        "paragraphs": [
+          "3.1 Du erhältst eine Provision auf Zahlungen von Kunden, die über deinen Link oder Code zu uns kommen. Höhe, Laufzeit und Obergrenzen je Produkt stehen im Partnerbereich (für Bieterpost derzeit: 30 % des Nettobetrags jeder bezahlten Rechnung, 12 Monate ab der ersten bezahlten Rechnung).",
+          "3.2 Zuordnung: Ein Kunde wird dir zugeordnet, wenn er",
+          "a) bei der ersten bezahlten Rechnung deinen Gutscheincode verwendet, oder",
+          "b) innerhalb von 30 Tagen nach Klick auf deinen Link bezahlt (Cookie, nur mit Einwilligung des Besuchers).",
+          "Ein Code geht einem Link vor. Die Zuordnung erfolgt einmalig und bleibt danach bestehen.",
+          "3.3 Keine Provision gibt es für Kunden, die schon vorher Kunde waren, für kostenlose Testphasen (0-€-Rechnungen) und für Zahlungen, die nicht eindeutig zugeordnet werden können.",
+          "3.4 Bemessungsgrundlage ist der tatsächlich gezahlte Betrag ohne Umsatzsteuer, nach Rabatten.",
+          "3.5 Erstattungen, Rückbuchungen (Chargebacks, SEPA-Rücklastschriften) und verlorene Zahlungsstreitigkeiten mindern die Provision anteilig, auch nach einer Auszahlung. Ein dadurch negatives Guthaben wird mit künftigen Provisionen verrechnet."
+        ]
+      },
+      {
+        "heading": "4. Abrechnung und Auszahlung",
+        "paragraphs": [
+          "4.1 Provisionen werden nach einer Haltefrist von 60 Tagen (je Produkt im Partnerbereich angegeben) auszahlbar.",
+          "4.2 Wir zahlen monatlich für den Vormonat aus, sobald dein auszahlbares Guthaben je Gesellschaft und Währung mindestens 50,00 € beträgt. Kleinere Beträge werden vorgetragen.",
+          "4.3 Wir rechnen per Gutschrift ab (§ 14 Abs. 2 Satz 2 UStG). Du stimmst diesem Verfahren zu und widersprichst nicht der Abrechnung durch Gutschrift. Die Gutschrift steht im Partnerbereich zum Abruf bereit.",
+          "4.4 Voraussetzung für eine Auszahlung sind vollständige Bank- (Kontoinhaber, IBAN) und Rechnungsdaten (Name/Firma, Anschrift, Land; bei Unternehmern USt-IdNr. oder Steuernummer, Angabe zur Kleinunternehmerregelung). Fehlen sie, halten wir die Auszahlung zurück.",
+          "4.5 Du bist selbst für die Versteuerung deiner Einnahmen verantwortlich. Umsatzsteuer weisen wir auf der Gutschrift nur aus, wenn sie nach deinen Angaben anfällt.",
+          "4.6 Die Zahlung erfolgt per Überweisung auf das hinterlegte Konto. Für Fehler aus falschen Bankdaten haften wir nicht."
+        ]
+      },
+      {
+        "heading": "5. Eigenwerbung und Missbrauch",
+        "paragraphs": [
+          "5.1 Käufe über den eigenen Link oder Code, durch dich selbst, Haushaltsangehörige oder von dir kontrollierte Unternehmen sind nicht provisionsfähig. Wir erkennen solche Fälle u. a. an E-Mail-Adresse und Zahlungsmittel und können die Provision sperren.",
+          "5.2 Verboten sind insbesondere: Cookie-Stuffing, verdeckte oder erzwungene Klicks, Spam, gefälschte Bewertungen, Werbung mit falschen Aussagen über das Produkt und das Ausgeben als wir oder als offizieller Vertriebspartner.",
+          "5.3 Bei Verstößen können wir betroffene Provisionen streichen, bereits ausgezahlte zurückfordern und die Teilnahme sperren oder beenden."
+        ]
+      },
+      {
+        "heading": "6. Werbemittel und Kennzeichnung",
+        "paragraphs": [
+          "6.1 Du darfst unsere Produktnamen und Logos nur zur Bewerbung im Rahmen dieses Programms und unverändert verwenden.",
+          "6.2 Du kennzeichnest deine Empfehlungen als Werbung bzw. Affiliate-Link, wie es das Recht deines Landes und die Regeln der jeweiligen Plattform verlangen."
+        ]
+      },
+      {
+        "heading": "7. Sperrung und Beendigung",
+        "paragraphs": [
+          "7.1 Beide Seiten können die Teilnahme jederzeit ohne Frist beenden.",
+          "7.2 Wir können dein Konto sperren. Wir legen dabei fest, ob bereits zugeordnete Kunden bis zum Ende ihrer Laufzeit weiter Provision bringen oder ob alle Provisionen enden. Ohne Verstoß nach §5 lassen wir bestehende Kunden in der Regel weiterlaufen.",
+          "7.3 Mit der Beendigung werden deine Codes deaktiviert. Bereits verdiente, nicht stornierte Provisionen zahlen wir nach §4 aus, sofern kein Verstoß nach §5 vorliegt."
+        ]
+      },
+      {
+        "heading": "8. Haftung",
+        "paragraphs": [
+          "Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie bei Verletzung von Leben, Körper und Gesundheit; im Übrigen nur bei Verletzung wesentlicher Vertragspflichten und begrenzt auf den vorhersehbaren, vertragstypischen Schaden. Wir schulden keinen bestimmten Umsatz und keine ständige Verfügbarkeit der Produkte oder des Partnerbereichs."
+        ]
+      },
+      {
+        "heading": "9. Datenschutz",
+        "paragraphs": [
+          "Wir verarbeiten deine Angaben (Konto, Bank- und Steuerdaten) zur Durchführung des Programms und der Abrechnung, Art. 6 Abs. 1 lit. b und c DSGVO. Über Kunden erhältst du keine personenbezogenen Daten. Details: https://bieterpost.de/datenschutz.html."
+        ]
+      },
+      {
+        "heading": "10. Änderungen und Schluss",
+        "paragraphs": [
+          "10.1 Wir können diese Bedingungen und die Provisionssätze mit Wirkung für die Zukunft ändern. Neue Sätze gelten für neu zugeordnete Kunden; bestehende Zuordnungen behalten ihren Satz. Änderungen der Bedingungen musst du im Partnerbereich bestätigen, um weiter teilzunehmen.",
+          "10.2 Es gilt deutsches Recht. Gerichtsstand ist Aschaffenburg, soweit du Kaufmann, juristische Person des öffentlichen Rechts oder öffentlich-rechtliches Sondervermögen bist."
+        ]
+      }
+    ]
+  },
+  "errors": {
+    "already_paid": "Die Auszahlung ist bereits bezahlt.",
+    "api_version_mismatch": "Die Stripe-API-Version passt nicht.",
+    "app_key_taken": "Dieser App-Schlüssel ist bei einem anderen aktiven Produkt in Verwendung.",
+    "below_minimum": "Der Betrag liegt unter dem Mindestbetrag.",
+    "code_taken": "Dieser Code ist bereits vergeben.",
+    "forbidden": "Dafür fehlt dir die Berechtigung.",
+    "internal": "Interner Fehler. Bitte versuche es später erneut.",
+    "invalid_account_holder": "Der Kontoinhaber ist ungültig.",
+    "invalid_bic": "Die BIC ist ungültig.",
+    "invalid_iban": "Die IBAN ist ungültig.",
+    "invalid_payload": "Die Anfrage konnte nicht gelesen werden.",
+    "invalid_ref": "Dieser Partnerlink ist ungültig.",
+    "invalid_request": "Die Eingaben sind ungültig.",
+    "invalid_signature": "Die Signatur ist ungültig.",
+    "invalid_status": "Das ist im aktuellen Status nicht möglich.",
+    "missing_billing_details": "Die Rechnungsdaten sind unvollständig.",
+    "not_blocked": "Der Eintrag ist nicht gesperrt.",
+    "not_found": "Nicht gefunden.",
+    "not_implemented": "Das ist noch nicht verfügbar.",
+    "origin_not_allowed": "Diese Herkunft ist nicht erlaubt.",
+    "partner_not_active": "Der Partner ist nicht aktiv.",
+    "product_has_no_coupon": "Das Produkt hat keinen Gutschein.",
+    "rate_limited": "Zu viele Anfragen. Bitte warte kurz.",
+    "ref_taken": "Dieser Partnerlink ist bereits vergeben.",
+    "rule_exists": "Für diesen Fall gibt es schon eine Regel.",
+    "self_referral": "Eigene Empfehlungen zählen nicht.",
+    "slug_taken": "Dieser Kurzname ist bereits vergeben.",
+    "stripe_unavailable": "Stripe ist nicht erreichbar. Bitte versuche es erneut.",
+    "terms_outdated": "Die Bedingungen haben sich geändert. Bitte stimme der aktuellen Fassung zu.",
+    "unauthorized": "Bitte melde dich an.",
+    "unknown_account": "Unbekanntes Konto.",
+    "unknown_issuer": "Unbekannter Aussteller.",
+    "unknown_partner_or_product": "Partner oder Produkt unbekannt.",
+    "unknown_stripe_account": "Unbekanntes Stripe-Konto.",
+    "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "host_taken": "Ein Host gehört bereits zu einem anderen Programm.",
+    "invalid_font": "Diese Schrift ist nicht verfügbar."
+  },
+  "entryStatus": {
+    "pending": "Ausstehend",
+    "payable": "Auszahlbar",
+    "in_payout": "In Auszahlung",
+    "paid": "Ausgezahlt",
+    "blocked": "Gesperrt"
+  },
+  "ledgerKind": {
+    "commission": "Provision",
+    "reversal": "Stornierung",
+    "adjustment": "Korrektur"
+  },
+  "copy": {
+    "action": "Kopieren",
+    "done": "{label} kopiert.",
+    "failed": "Kopieren fehlgeschlagen. Markiere den Text und kopiere ihn von Hand."
+  },
+  "dashboard": {
+    "title": "Übersicht",
+    "context": "Klicks, Kunden und Provision im gewählten Zeitraum.",
+    "from": "Von",
+    "to": "Bis",
+    "clicks": "Klicks",
+    "customers": "Kunden",
+    "commission": "Provision nach Status",
+    "currency": "Währung",
+    "empty": "Keine Provision in diesem Zeitraum.",
+    "loadFailed": "Die Zahlen konnten nicht geladen werden."
+  },
+  "links": {
+    "title": "Links und Codes",
+    "context": "Teile diese, um Provision zu verdienen.",
+    "link": "Link",
+    "code": "Aktionscode",
+    "empty": {
+      "title": "Noch keine Produkte",
+      "text": "Sobald ein Produkt im Programm ist, erscheinen hier dein Link und dein Code."
+    },
+    "loadFailed": "Deine Links konnten nicht geladen werden."
+  },
+  "ledger": {
+    "title": "Provisionen",
+    "context": "Jede Provision, Stornierung und Korrektur, neueste zuerst.",
+    "earned": "Verdient",
+    "kind": "Art",
+    "amount": "Betrag",
+    "status": "Status",
+    "holdUntil": "Auszahlbar ab",
+    "note": "Notiz",
+    "empty": "Noch keine Einträge.",
+    "loadFailed": "Die Provisionen konnten nicht geladen werden."
+  },
+  "payouts": {
+    "title": "Auszahlungen",
+    "context": "Deine Gutschriften.",
+    "period": "Zeitraum",
+    "number": "Gutschrift",
+    "net": "Netto",
+    "gross": "Brutto",
+    "status": "Status",
+    "paid": "Ausgezahlt",
+    "open": "Offen",
+    "empty": "Noch keine Auszahlungen.",
+    "loadFailed": "Die Auszahlungen konnten nicht geladen werden."
+  },
+  "payout": {
+    "creditNote": "Gutschrift",
+    "period": "Zeitraum",
+    "issuer": "Aussteller",
+    "partner": "Partner",
+    "vatId": "USt-IdNr.",
+    "taxNumber": "Steuernr.",
+    "net": "Netto",
+    "vatRate": "Umsatzsteuersatz",
+    "vat": "Umsatzsteuer",
+    "gross": "Brutto",
+    "bank": "Auszahlung an",
+    "print": "Drucken oder als PDF speichern"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "context": "Bank- und Rechnungsdaten für deine Gutschriften.",
+    "saved": "Gespeichert.",
+    "payoutWarning": "Auszahlungen werden zurückgehalten, bis deine Auszahlungs- und Rechnungsdaten ausgefüllt sind.",
+    "hiddenHint": "Gespeicherte Angaben werden nicht angezeigt. Speichern ersetzt sie.",
+    "payout": {
+      "title": "Auszahlungsdaten",
+      "accountHolder": "Kontoinhaber",
+      "iban": "IBAN",
+      "bic": "BIC",
+      "bicHint": "Bei SEPA-Konten optional."
+    },
+    "billing": {
+      "title": "Rechnungsdaten",
+      "legalName": "Name oder Firma",
+      "addressLine1": "Adresse",
+      "addressLine2": "Adresszusatz",
+      "postalCode": "Postleitzahl",
+      "city": "Ort",
+      "country": "Land",
+      "countryHint": "Zwei Buchstaben, z. B. DE.",
+      "vatId": "USt-IdNr.",
+      "taxNumber": "Steuernummer",
+      "smallBusiness": "Kleinunternehmer (§ 19 UStG, keine USt)"
+    }
+  },
+  "partnerStatus": {
+    "none": "Keine Bewerbung",
+    "applied": "Beworben",
+    "active": "Aktiv",
+    "suspended": "Gesperrt",
+    "rejected": "Abgelehnt"
+  },
+  "suspendMode": {
+    "new_only": "Nur neue Kunden",
+    "all": "Alles"
+  },
+  "suspendModeHint": {
+    "new_only": "Neue Kunden werden nicht mehr zugeordnet; bestehende Kunden verdienen weiter Provision.",
+    "all": "Neue Kunden werden nicht mehr zugeordnet; jede Provision endet, auch bei bestehenden Kunden."
+  },
+  "referralSource": {
+    "code": "Code",
+    "link": "Link"
+  },
+  "missReason": {
+    "click_expired": "Der Klick war abgelaufen.",
+    "click_partner_mismatch": "Der Klick gehört zu einem anderen Partner.",
+    "partner_not_active": "Der Partner war nicht aktiv.",
+    "unknown_ref": "Der Partner-Link ist unbekannt.",
+    "unknown_code": "Der Code ist unbekannt.",
+    "currency_mismatch": "Die Währung passt nicht."
+  },
+  "admin": {
+    "overview": {
+      "title": "Übersicht",
+      "context": "Was Aufmerksamkeit braucht, und die Provisionssummen je Produkt.",
+      "loadFailed": "Die Übersicht konnte nicht geladen werden.",
+      "queues": "Zu erledigen",
+      "queue": {
+        "applications": "Offene Bewerbungen",
+        "misses": "Zuordnungslücken",
+        "blocked": "Gesperrte Vermittlungen"
+      },
+      "products": "Provision je Produkt",
+      "noProducts": "Noch keine Produkte.",
+      "product": "Produkt",
+      "negative": "Negative Salden",
+      "partner": "Partner",
+      "balance": "Saldo"
+    },
+    "partners": {
+      "title": "Partner",
+      "context": "Bewerbungen und Partner.",
+      "filter": "Status",
+      "allStatuses": "Alle",
+      "email": "E-Mail",
+      "ref": "Link",
+      "status": "Status",
+      "created": "Angelegt",
+      "empty": "Keine Partner.",
+      "loadFailed": "Die Partner konnten nicht geladen werden."
+    },
+    "referrals": {
+      "title": "Vermittlungen",
+      "context": "Kunden, die einem Partner zugeordnet sind, neueste zuerst.",
+      "filter": "Anzeigen",
+      "all": "Alle",
+      "onlyBlocked": "Nur gesperrte",
+      "onlyUnblocked": "Nicht gesperrt",
+      "bound": "Zugeordnet",
+      "partner": "Partner",
+      "customer": "Kunde",
+      "source": "Quelle",
+      "blockedReason": "Gesperrt wegen",
+      "unblock": "Entsperren",
+      "unblockTitle": "Diese Vermittlung entsperren?",
+      "unblockText": "Der Kunde zählt wieder für den Partner und verdient ab jetzt Provision.",
+      "empty": "Keine Vermittlungen.",
+      "loadFailed": "Die Vermittlungen konnten nicht geladen werden."
+    },
+    "misses": {
+      "title": "Zuordnungslücken",
+      "context": "Zahlungen mit Partner-Signal, die sich nicht zuordnen ließen.",
+      "date": "Datum",
+      "invoice": "Rechnung",
+      "reason": "Grund",
+      "amount": "Betrag",
+      "empty": "Keine Zuordnungslücken.",
+      "loadFailed": "Die Zuordnungslücken konnten nicht geladen werden."
+    },
+    "partner": {
+      "context": "Status, Steuer, Provisionssätze und Aktionscodes.",
+      "notFound": "Partner nicht gefunden",
+      "notFoundText": "Diesen Partner gibt es nicht.",
+      "loadFailed": "Der Partner konnte nicht geladen werden.",
+      "saved": "Gespeichert.",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "rejectTitle": "Diese Bewerbung ablehnen?",
+      "rejectText": "Die Codes des Partners werden deaktiviert.",
+      "suspend": "Sperren",
+      "suspendTitle": "Partner sperren",
+      "suspendChoose": "Was endet?",
+      "reactivate": "Wieder freigeben",
+      "suspendMode": "Gesperrt für",
+      "terms": "Version der Bedingungen",
+      "payoutDetails": "Auszahlungsdaten",
+      "billingDetails": "Rechnungsdaten",
+      "stored": "Hinterlegt",
+      "missing": "Fehlen",
+      "tax": {
+        "title": "Steuer",
+        "rate": "Umsatzsteuersatz (%)",
+        "note": "Hinweis auf Gutschriften",
+        "noteHint": "Optional, z. B. Reverse Charge.",
+        "invalid": "Gib einen Satz von 0 bis 100 ein."
+      },
+      "rates": {
+        "title": "Abweichende Sätze",
+        "hint": "Ein abweichender Satz gilt vor der Produktregel für Kunden, die ab jetzt zugeordnet werden.",
+        "empty": "Keine abweichenden Sätze.",
+        "product": "Produkt",
+        "rate": "Satz",
+        "recurring": "Wiederkehrend",
+        "cap": "Begrenzung (Monate)",
+        "capHint": "Optional. Monate nach der Zuordnung mit Provision.",
+        "remove": "Abweichung entfernen",
+        "removeTitle": "Diese Abweichung entfernen?",
+        "removeText": "Für Kunden, die ab jetzt zugeordnet werden, gilt wieder die Produktregel.",
+        "chooseProduct": "Produkt wählen",
+        "productRequired": "Wähle ein Produkt.",
+        "kind": "Art",
+        "percent": "Prozent",
+        "fixed": "Fester Betrag",
+        "bp": "Satz (Basispunkte)",
+        "bpHint": "100 Basispunkte sind 1 %. 0 bis 10000.",
+        "amount": "Betrag",
+        "currency": "Währung",
+        "set": "Satz festlegen",
+        "invalidBp": "Gib eine ganze Zahl von 0 bis 10000 ein.",
+        "invalidAmount": "Gib einen Betrag wie 12,50 ein.",
+        "invalidCurrency": "Gib einen Währungscode mit drei Buchstaben ein, z. B. EUR.",
+        "invalidCap": "Gib eine ganze Zahl ab 1 ein."
+      },
+      "codes": {
+        "title": "Aktionscodes",
+        "empty": "Keine Codes.",
+        "code": "Code",
+        "active": "Aktiv",
+        "on": "Aktiv",
+        "off": "Inaktiv",
+        "hint": "Buchstaben, Ziffern und Bindestriche. Wird in Großbuchstaben gespeichert.",
+        "create": "Code anlegen",
+        "codeRequired": "Gib einen Code ein."
+      }
+    },
+    "tags": {
+      "add": "Hinzufügen",
+      "remove": "{name} entfernen"
+    },
+    "products": {
+      "title": "Produkte",
+      "context": "Was Partner bewerben und wo es verkauft wird.",
+      "new": "Neues Produkt",
+      "name": "Name",
+      "slug": "Slug",
+      "stripeAccount": "Stripe-Konto",
+      "appKey": "App-Schlüssel",
+      "status": "Status",
+      "on": "Aktiv",
+      "off": "Inaktiv",
+      "empty": "Noch keine Produkte.",
+      "loadFailed": "Die Produkte konnten nicht geladen werden."
+    },
+    "product": {
+      "context": "Einstellungen und Provisionsregeln.",
+      "newTitle": "Neues Produkt",
+      "notFound": "Produkt nicht gefunden",
+      "notFoundText": "Dieses Produkt gibt es nicht.",
+      "loadFailed": "Das Produkt konnte nicht geladen werden.",
+      "saved": "Gespeichert.",
+      "required": "Pflichtfeld.",
+      "invalidDays": "Gib eine ganze Zahl an Tagen ein (Cookie-Tage mindestens 1).",
+      "slug": "Slug",
+      "name": "Name",
+      "issuer": "Aussteller",
+      "chooseIssuer": "Aussteller wählen",
+      "stripeAccount": "Stripe-Konto",
+      "appKey": "App-Schlüssel",
+      "priceIds": "Stripe-Preis-IDs",
+      "priceIdsHint": "Mit Enter hinzufügen. Leer ordnet nur über den App-Schlüssel zu.",
+      "coupon": "Coupon-ID",
+      "cookieDays": "Cookie-Tage",
+      "cookieDaysHint": "Zeitfenster der Klickzuordnung, 1 bis 365 Tage. Leer: 30.",
+      "holdDays": "Wartetage",
+      "holdDaysHint": "Tage, bis eine Provision auszahlbar wird. Leer: 30.",
+      "origins": "Erlaubte Origins",
+      "originsHint": "Mit Enter hinzufügen, z. B. https://example.com.",
+      "landingUrl": "URL der Zielseite",
+      "active": "Aktiv",
+      "partnerPage": "Partnerseite",
+      "partnerPageHint": "Eigene Seite des Produkts für neue Partner. Die Felder sind optional.",
+      "openPartnerPage": "Partnerseite öffnen",
+      "headline": "Überschrift",
+      "headlineHint": "Höchstens 120 Zeichen. Leer: der Produktname.",
+      "pitch": "Verkaufsargumente",
+      "pitchHint": "Ein Punkt pro Zeile, höchstens 5 Punkte mit je bis zu 160 Zeichen.",
+      "logoUrl": "Logo-URL",
+      "logoUrlHint": "https-Adresse des Logos.",
+      "brandColor": "Markenfarbe",
+      "brandColorHint": "Als #RRGGBB. Färbt die Schaltfläche der Partnerseite; die Textfarbe folgt automatisch.",
+      "headlineTooLong": "Höchstens 120 Zeichen.",
+      "invalidPitch": "Höchstens 5 Punkte mit je bis zu 160 Zeichen.",
+      "invalidLogo": "Gib eine https-URL ein.",
+      "invalidColor": "Gib eine Farbe als #RRGGBB ein."
+    },
+    "rules": {
+      "title": "Provisionsregeln",
+      "hint": "Regeln lassen sich weder ändern noch löschen. Es gilt die neueste Regel, die bei der Zuordnung eines Kunden gültig war.",
+      "empty": "Noch keine Regeln.",
+      "validFrom": "Gültig ab",
+      "rate": "Satz",
+      "recurring": "Wiederkehrend",
+      "cap": "Begrenzung in Monaten",
+      "capHint": "Monate nach der Zuordnung mit wiederkehrender Provision. Leer: unbegrenzt.",
+      "kind": "Art",
+      "percent": "Prozent",
+      "fixed": "Fester Betrag",
+      "bp": "Satz (Basispunkte)",
+      "bpHint": "100 Basispunkte sind 1 %. 0 bis 10000.",
+      "amount": "Betrag",
+      "currency": "Währung",
+      "add": "Regel hinzufügen",
+      "invalidDate": "Gib ein Datum ein.",
+      "invalidBp": "Gib eine ganze Zahl von 0 bis 10000 ein.",
+      "invalidAmount": "Gib einen Betrag wie 12,50 ein.",
+      "invalidCurrency": "Gib einen dreistelligen Währungscode ein, z. B. EUR.",
+      "invalidCap": "Gib eine ganze Zahl ab 1 ein."
+    },
+    "issuers": {
+      "title": "Aussteller",
+      "context": "Die Rechtsträger, die Gutschriften ausstellen.",
+      "legalName": "Firmenname",
+      "country": "Land",
+      "prefix": "Gutschrift-Präfix",
+      "empty": "Noch keine Aussteller.",
+      "loadFailed": "Die Aussteller konnten nicht geladen werden.",
+      "newTitle": "Neuer Aussteller",
+      "editTitle": "Aussteller bearbeiten",
+      "address1": "Adresse",
+      "address2": "Adresszusatz",
+      "postalCode": "Postleitzahl",
+      "city": "Ort",
+      "countryHint": "Zweistelliger Ländercode, z. B. DE.",
+      "vatId": "USt-IdNr.",
+      "taxNumber": "Steuernummer",
+      "required": "Pflichtfeld.",
+      "invalidCountry": "Gib einen zweistelligen Ländercode ein.",
+      "create": "Aussteller anlegen"
+    },
+    "ledger": {
+      "title": "Hauptbuch",
+      "context": "Alle Provisionsbuchungen aller Partner, neueste zuerst.",
+      "partner": "Partner",
+      "product": "Produkt",
+      "allProducts": "Alle Produkte",
+      "filter": "Filtern",
+      "earned": "Verdient",
+      "kind": "Art",
+      "amount": "Betrag",
+      "status": "Status",
+      "note": "Notiz",
+      "empty": "Keine Buchungen.",
+      "loadFailed": "Das Hauptbuch konnte nicht geladen werden.",
+      "book": "Korrektur buchen",
+      "adjustment": {
+        "title": "Korrektur buchen",
+        "partnerId": "Partner-ID",
+        "product": "Produkt",
+        "chooseProduct": "Produkt wählen",
+        "currency": "Währung",
+        "amount": "Betrag",
+        "amountHint": "Mit Vorzeichen, in Hauptwährung. -12,50 zieht ab, 12,50 schreibt gut.",
+        "note": "Notiz",
+        "submit": "Buchen",
+        "done": "Korrektur gebucht.",
+        "partnerRequired": "Gib die Partner-ID ein.",
+        "productRequired": "Wähle ein Produkt.",
+        "invalidCurrency": "Gib einen dreistelligen Währungscode ein.",
+        "invalidAmount": "Gib einen Betrag mit Vorzeichen ungleich null ein, z. B. -12,50.",
+        "noteRequired": "Eine Notiz ist erforderlich."
+      }
+    },
+    "payouts": {
+      "title": "Auszahlungen",
+      "context": "Gutschriften nach Zeitraum. Exportiere die Überweisung je Aussteller und markiere danach jede Auszahlung als bezahlt.",
+      "period": "Zeitraum",
+      "number": "Gutschrift",
+      "partner": "Partner",
+      "net": "Netto",
+      "gross": "Brutto",
+      "status": "Status",
+      "paid": "Bezahlt",
+      "open": "Offen",
+      "markPaid": "Als bezahlt markieren",
+      "markTitle": "Auszahlung als bezahlt markieren?",
+      "markText": "Tu das erst nach der Überweisung. Die Auszahlung fällt dann aus dem CSV-Export.",
+      "marked": "Auszahlung als bezahlt markiert.",
+      "csv": "CSV herunterladen: {issuer}",
+      "csvFailed": "Das CSV konnte nicht heruntergeladen werden.",
+      "csvTitle": "CSV für die Überweisung",
+      "newRun": "Neuer Auszahlungslauf",
+      "empty": "Keine Auszahlungen in diesem Zeitraum.",
+      "loadFailed": "Die Auszahlungen konnten nicht geladen werden.",
+      "issuersFailed": "Die Aussteller konnten nicht geladen werden."
+    },
+    "payoutRun": {
+      "title": "Auszahlungslauf",
+      "context": "Sieh dir die Gutschriften eines Zeitraums erst in der Vorschau an und erstelle sie dann.",
+      "period": "Zeitraum",
+      "invalidPeriod": "Wähle einen Monat.",
+      "preview": "Vorschau",
+      "create": "Gutschriften erstellen",
+      "previewTitle": "Vorschau",
+      "createdTitle": "Erstellt",
+      "noCreated": "Keine Gutschriften.",
+      "skippedTitle": "Übersprungen",
+      "noSkipped": "Nichts übersprungen.",
+      "previewNote": "Es wird noch nichts erstellt.",
+      "done": "Gutschriften erstellt.",
+      "toPayouts": "Auszahlungen von {period} öffnen",
+      "partner": "Partner",
+      "number": "Gutschrift",
+      "gross": "Brutto",
+      "reason": "Grund",
+      "amount": "Guthaben",
+      "program": "Programm"
+    },
+    "program": {
+      "label": "Programm",
+      "all": "Alle Programme"
+    },
+    "programs": {
+      "title": "Programme",
+      "context": "Die Mandanten dieser Instanz. Jeder hat eigene Hosts, Login, Bedingungen und Branding.",
+      "name": "Name",
+      "slug": "Slug",
+      "slugHint": "Kleinbuchstaben, Ziffern und Bindestriche.",
+      "hosts": "Hosts",
+      "hostsHint": "Hostnamen, die auf dieses Programm verweisen.",
+      "oidcIssuer": "OIDC-Issuer",
+      "oidcJwksUri": "OIDC-JWKS-URI",
+      "oidcClientId": "OIDC-Client-ID",
+      "oidcAudience": "OIDC-Audience",
+      "termsVersion": "Bedingungen-Version",
+      "termsText": "Bedingungen-Text",
+      "font": "Schrift",
+      "fonts": {
+        "system": "System",
+        "fredoka": "Fredoka"
+      },
+      "primaryColor": "Primärfarbe",
+      "backgroundColor": "Hintergrundfarbe",
+      "textColor": "Textfarbe",
+      "colorHint": "Optional. #RRGGBB, sonst Standard.",
+      "logoUrl": "Logo-URL",
+      "empty": "Noch keine Programme.",
+      "loadFailed": "Die Programme konnten nicht geladen werden.",
+      "newTitle": "Neues Programm",
+      "editTitle": "Programm bearbeiten",
+      "create": "Programm anlegen",
+      "required": "Pflichtfeld.",
+      "invalidSlug": "Nur Kleinbuchstaben, Ziffern und Bindestriche.",
+      "invalidUrl": "Gib eine https-URL ein.",
+      "invalidColor": "Gib eine Farbe als #RRGGBB ein."
+    }
+  },
+  "skipReason": {
+    "not_positive": "Das Guthaben ist nicht positiv.",
+    "below_minimum": "Das Guthaben liegt unter dem Mindestbetrag.",
+    "missing_payout_details": "Der Partner hat keine Bankdaten hinterlegt.",
+    "missing_billing_details": "Die Rechnungsdaten sind unvollständig.",
+    "missing_tax_rate": "Für den Partner ist kein Steuersatz hinterlegt.",
+    "already_paid_out_for_period": "Für diesen Zeitraum gibt es bereits eine Gutschrift."
+  },
+  "productPage": {
+    "eyebrow": "Partnerprogramm {name}",
+    "offer": {
+      "first": "{rate} Provision auf die erste Zahlung",
+      "every": "{rate} Provision auf jede Zahlung, solange der Kunde zahlt",
+      "everyCapped": "{rate} Provision auf jede Zahlung, einen Monat lang | {rate} Provision auf jede Zahlung, {months} Monate lang"
+    },
+    "cookieLabel": "Cookie-Laufzeit",
+    "cookieDays": "Ein Klick zählt einen Tag lang. | Ein Klick zählt {days} Tage lang.",
+    "holdLabel": "Wartezeit",
+    "holdDays": "Provision ist sofort auszahlbar. | Provision ist nach einem Tag auszahlbar. | Provision ist nach {days} Tagen auszahlbar.",
+    "cta": "Partner werden",
+    "program": "Ein Partnerkonto für alle Produkte des Programms.",
+    "terms": "Partnerbedingungen",
+    "loadFailed": "Das Produkt konnte nicht geladen werden."
+  }
+}

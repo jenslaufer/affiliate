@@ -1,0 +1,726 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "loading": "Loading…",
+    "more": "More",
+    "back": "Back",
+    "notFound": "Not found",
+    "close": "Close",
+    "retry": "Try again",
+    "loadMore": "Load more",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "nav": {
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "partner": "Partner",
+    "dashboard": "Dashboard",
+    "links": "Links and codes",
+    "ledger": "Commissions",
+    "payouts": "Payouts",
+    "admin": "Administration",
+    "overview": "Overview",
+    "partners": "Partners",
+    "referrals": "Referrals",
+    "misses": "Attribution misses",
+    "products": "Products",
+    "issuers": "Issuers",
+    "adminLedger": "Ledger",
+    "adminPayouts": "Payout runs",
+    "programs": "Programs"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Back to the start page"
+  },
+  "startup": {
+    "failed": "Your account could not be loaded."
+  },
+  "auth": {
+    "signingIn": "Signing you in…",
+    "failed": "Sign-in failed."
+  },
+  "shell": {
+    "brand": "Partner portal",
+    "sidebar": "Main navigation",
+    "sections": "Sections",
+    "openNav": "Open navigation",
+    "closeNav": "Close navigation"
+  },
+  "confirm": {
+    "title": "Confirm"
+  },
+  "toast": {
+    "dismiss": "Dismiss"
+  },
+  "landing": {
+    "title": "Partner program",
+    "intro": "Recommend our products and earn a commission on every paying customer. Commission is paid out monthly.",
+    "cta": "Become a partner",
+    "products": "Products in the program",
+    "loadFailed": "The products could not be loaded.",
+    "terms": "Partner terms"
+  },
+  "apply": {
+    "title": "Become a partner",
+    "ref": "Your partner link",
+    "refHint": "3 to 32 characters: lowercase letters, digits and hyphens.",
+    "terms": "Partner terms",
+    "accept": "I accept the {terms} (version {version}).",
+    "termsRequired": "Please accept the partner terms.",
+    "submit": "Send application",
+    "termsLink": "partner terms",
+    "productContext": "Application for the partner program – {name}"
+  },
+  "status": {
+    "applied": {
+      "title": "Application received",
+      "text": "We are reviewing your application and will email you."
+    },
+    "rejected": {
+      "title": "Application rejected",
+      "text": "We have rejected your application."
+    },
+    "suspended": {
+      "title": "Account suspended",
+      "text": "Your partner account is currently suspended."
+    }
+  },
+  "terms": {
+    "title": "Partner terms",
+    "version": "Version 2026-11-24",
+    "versionOf": "Version {version}",
+    "note": "Courtesy translation: the German version of these terms prevails.",
+    "sections": [
+      {
+        "heading": "1. Contracting party and scope",
+        "paragraphs": [
+          "1.1 These terms apply to participation in the partner program of Solytics GmbH, Hörsteiner Str. 20a, 63791 Karlstein a. Main, Germany (Amtsgericht Aschaffenburg, HRB 16879) (\"we\") for the products shown in the partner area (e.g. Bieterpost).",
+          "1.2 For each product, another of our companies may be the contracting party and issuer of the credit note; it is named in the partner area and on every credit note.",
+          "1.3 By applying, you accept these terms in the version shown."
+        ]
+      },
+      {
+        "heading": "2. Participation",
+        "paragraphs": [
+          "2.1 Participation is free of charge. We review every application and may reject it without giving reasons.",
+          "2.2 Once approved, you receive a personal partner link and, on request, a coupon code.",
+          "2.3 You must be of legal age. You may take part as a business or as a private individual; observe the duties under §4."
+        ]
+      },
+      {
+        "heading": "3. Commission",
+        "paragraphs": [
+          "3.1 You receive a commission on payments from customers who come to us through your link or code. The rate, duration and caps for each product are shown in the partner area (for Bieterpost currently: 30 % of the net amount of every paid invoice, for 12 months from the first paid invoice).",
+          "3.2 Attribution: a customer is attributed to you if they",
+          "a) use your coupon code on the first paid invoice, or",
+          "b) pay within 30 days after clicking your link (cookie, only with the visitor's consent).",
+          "A code takes precedence over a link. Attribution happens once and then stays in place.",
+          "3.3 No commission is paid for customers who were already customers before, for free trial periods (0 € invoices) and for payments that cannot be attributed unambiguously.",
+          "3.4 The basis is the amount actually paid, excluding VAT, after discounts.",
+          "3.5 Refunds, chargebacks (card chargebacks, SEPA returns) and lost payment disputes reduce the commission proportionally, even after a payout. A resulting negative balance is offset against future commissions."
+        ]
+      },
+      {
+        "heading": "4. Settlement and payout",
+        "paragraphs": [
+          "4.1 Commissions become payable after a holding period of 60 days (stated per product in the partner area).",
+          "4.2 We pay out monthly for the previous month, as soon as your payable balance per company and currency is at least €50.00. Smaller amounts are carried forward.",
+          "4.3 We settle by credit note (§ 14 Abs. 2 Satz 2 UStG, German VAT Act). You agree to this procedure and do not object to settlement by credit note. The credit note is available for download in the partner area.",
+          "4.4 A payout requires complete bank details (account holder, IBAN) and billing details (name/company, address, country; for businesses VAT ID or tax number, and whether the small-business scheme applies). If they are missing, we withhold the payout.",
+          "4.5 You are responsible for taxing your own income. We show VAT on the credit note only if it applies according to your information.",
+          "4.6 Payment is made by bank transfer to the account on file. We are not liable for errors caused by incorrect bank details."
+        ]
+      },
+      {
+        "heading": "5. Self-referral and abuse",
+        "paragraphs": [
+          "5.1 Purchases through your own link or code, by yourself, members of your household or companies you control earn no commission. We detect such cases by, among other things, email address and payment method, and may block the commission.",
+          "5.2 In particular, the following are prohibited: cookie stuffing, hidden or forced clicks, spam, fake reviews, advertising with false statements about the product, and posing as us or as an official sales partner.",
+          "5.3 In case of violations we may cancel the affected commissions, reclaim commissions already paid out, and suspend or end your participation."
+        ]
+      },
+      {
+        "heading": "6. Promotional material and disclosure",
+        "paragraphs": [
+          "6.1 You may use our product names and logos only to promote within this program and only unaltered.",
+          "6.2 You label your recommendations as advertising or as an affiliate link, as the law of your country and the rules of the respective platform require."
+        ]
+      },
+      {
+        "heading": "7. Suspension and termination",
+        "paragraphs": [
+          "7.1 Either side may end participation at any time without notice period.",
+          "7.2 We may suspend your account. We then decide whether customers already attributed keep earning commission until the end of their term, or whether all commissions end. Without a violation under §5, we generally let existing customers continue.",
+          "7.3 On termination, your codes are deactivated. We pay out commissions already earned and not reversed in accordance with §4, unless there is a violation under §5."
+        ]
+      },
+      {
+        "heading": "8. Liability",
+        "paragraphs": [
+          "We are liable without limitation for intent and gross negligence and for injury to life, body and health; otherwise only for breach of material contractual obligations and limited to the foreseeable damage typical for this type of contract. We do not owe any particular revenue or constant availability of the products or the partner area."
+        ]
+      },
+      {
+        "heading": "9. Data protection",
+        "paragraphs": [
+          "We process your details (account, bank and tax data) to run the program and for settlement, Art. 6(1)(b) and (c) GDPR. You receive no personal data about customers. Details: https://bieterpost.de/datenschutz.html."
+        ]
+      },
+      {
+        "heading": "10. Changes and final provisions",
+        "paragraphs": [
+          "10.1 We may change these terms and the commission rates with effect for the future. New rates apply to newly attributed customers; existing attributions keep their rate. You must confirm changes to the terms in the partner area to continue participating.",
+          "10.2 German law applies. The place of jurisdiction is Aschaffenburg, insofar as you are a merchant, a legal entity under public law or a special fund under public law."
+        ]
+      }
+    ]
+  },
+  "errors": {
+    "already_paid": "The payout is already paid.",
+    "api_version_mismatch": "The Stripe API version does not match.",
+    "app_key_taken": "Another active product already uses this app key.",
+    "below_minimum": "The amount is below the minimum.",
+    "code_taken": "This code is already taken.",
+    "forbidden": "You do not have permission for this.",
+    "internal": "Internal error. Please try again later.",
+    "invalid_account_holder": "The account holder is invalid.",
+    "invalid_bic": "The BIC is invalid.",
+    "invalid_iban": "The IBAN is invalid.",
+    "invalid_payload": "The payload could not be read.",
+    "invalid_ref": "This partner link is invalid.",
+    "invalid_request": "The request is invalid.",
+    "invalid_signature": "The signature is invalid.",
+    "invalid_status": "This is not possible in the current status.",
+    "missing_billing_details": "The billing details are incomplete.",
+    "not_blocked": "The entry is not blocked.",
+    "not_found": "Not found.",
+    "not_implemented": "This is not available yet.",
+    "origin_not_allowed": "This origin is not allowed.",
+    "partner_not_active": "The partner is not active.",
+    "product_has_no_coupon": "The product has no coupon.",
+    "rate_limited": "Too many requests. Please wait a moment.",
+    "ref_taken": "This partner link is already taken.",
+    "rule_exists": "A rule already exists for this case.",
+    "self_referral": "Self-referrals do not count.",
+    "slug_taken": "This slug is already taken.",
+    "stripe_unavailable": "Stripe is unavailable. Please try again.",
+    "terms_outdated": "The terms have changed. Please accept the current version.",
+    "unauthorized": "Please sign in.",
+    "unknown_account": "Unknown account.",
+    "unknown_issuer": "Unknown issuer.",
+    "unknown_partner_or_product": "Unknown partner or product.",
+    "unknown_stripe_account": "Unknown Stripe account.",
+    "unknown": "Something went wrong. Please try again.",
+    "host_taken": "A host already belongs to another program.",
+    "invalid_font": "This font is not available."
+  },
+  "entryStatus": {
+    "pending": "Pending",
+    "payable": "Payable",
+    "in_payout": "In payout",
+    "paid": "Paid",
+    "blocked": "Blocked"
+  },
+  "ledgerKind": {
+    "commission": "Commission",
+    "reversal": "Reversal",
+    "adjustment": "Adjustment"
+  },
+  "copy": {
+    "action": "Copy",
+    "done": "{label} copied.",
+    "failed": "Copying failed. Select the text and copy it by hand."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "context": "Clicks, customers and commission in the chosen period.",
+    "from": "From",
+    "to": "To",
+    "clicks": "Clicks",
+    "customers": "Customers",
+    "commission": "Commission by status",
+    "currency": "Currency",
+    "empty": "No commission in this period.",
+    "loadFailed": "The figures could not be loaded."
+  },
+  "links": {
+    "title": "Links and codes",
+    "context": "Share these to earn commission.",
+    "link": "Link",
+    "code": "Promotion code",
+    "empty": {
+      "title": "No products yet",
+      "text": "As soon as a product is in the program, your link and code appear here."
+    },
+    "loadFailed": "Your links could not be loaded."
+  },
+  "ledger": {
+    "title": "Commissions",
+    "context": "Every commission, reversal and adjustment, newest first.",
+    "earned": "Earned",
+    "kind": "Type",
+    "amount": "Amount",
+    "status": "Status",
+    "holdUntil": "Payable from",
+    "note": "Note",
+    "empty": "No entries yet.",
+    "loadFailed": "The commissions could not be loaded."
+  },
+  "payouts": {
+    "title": "Payouts",
+    "context": "Your credit notes.",
+    "period": "Period",
+    "number": "Credit note",
+    "net": "Net",
+    "gross": "Gross",
+    "status": "Status",
+    "paid": "Paid",
+    "open": "Open",
+    "empty": "No payouts yet.",
+    "loadFailed": "The payouts could not be loaded."
+  },
+  "payout": {
+    "creditNote": "Credit note",
+    "period": "Period",
+    "issuer": "Issuer",
+    "partner": "Partner",
+    "vatId": "VAT ID",
+    "taxNumber": "Tax no.",
+    "net": "Net",
+    "vatRate": "VAT rate",
+    "vat": "VAT",
+    "gross": "Gross",
+    "bank": "Payout to",
+    "print": "Print or save as PDF"
+  },
+  "settings": {
+    "title": "Settings",
+    "context": "Bank and billing details for your credit notes.",
+    "saved": "Saved.",
+    "payoutWarning": "Payouts are held until your payout and billing details are filled in.",
+    "hiddenHint": "Stored details are not shown. Saving replaces them.",
+    "payout": {
+      "title": "Payout details",
+      "accountHolder": "Account holder",
+      "iban": "IBAN",
+      "bic": "BIC",
+      "bicHint": "Optional for SEPA accounts."
+    },
+    "billing": {
+      "title": "Billing details",
+      "legalName": "Legal name",
+      "addressLine1": "Address",
+      "addressLine2": "Address line 2",
+      "postalCode": "Postal code",
+      "city": "City",
+      "country": "Country",
+      "countryHint": "Two letters, e.g. DE.",
+      "vatId": "VAT ID",
+      "taxNumber": "Tax number",
+      "smallBusiness": "Small business (§ 19 UStG, no VAT)"
+    }
+  },
+  "partnerStatus": {
+    "none": "No application",
+    "applied": "Applied",
+    "active": "Active",
+    "suspended": "Suspended",
+    "rejected": "Rejected"
+  },
+  "suspendMode": {
+    "new_only": "New customers only",
+    "all": "Everything"
+  },
+  "suspendModeHint": {
+    "new_only": "New customers are no longer bound; existing customers keep earning commission.",
+    "all": "New customers are no longer bound; all commission stops, including on existing customers."
+  },
+  "referralSource": {
+    "code": "Code",
+    "link": "Link"
+  },
+  "missReason": {
+    "click_expired": "The click had expired.",
+    "click_partner_mismatch": "The click belongs to another partner.",
+    "partner_not_active": "The partner was not active.",
+    "unknown_ref": "The partner link is unknown.",
+    "unknown_code": "The code is unknown.",
+    "currency_mismatch": "The currency does not match."
+  },
+  "admin": {
+    "overview": {
+      "title": "Overview",
+      "context": "What needs attention, and the commission totals per product.",
+      "loadFailed": "The overview could not be loaded.",
+      "queues": "To do",
+      "queue": {
+        "applications": "Open applications",
+        "misses": "Attribution misses",
+        "blocked": "Blocked referrals"
+      },
+      "products": "Commission by product",
+      "noProducts": "No products yet.",
+      "product": "Product",
+      "negative": "Negative balances",
+      "partner": "Partner",
+      "balance": "Balance"
+    },
+    "partners": {
+      "title": "Partners",
+      "context": "Applications and partners.",
+      "filter": "Status",
+      "allStatuses": "All",
+      "email": "Email",
+      "ref": "Link",
+      "status": "Status",
+      "created": "Created",
+      "empty": "No partners.",
+      "loadFailed": "The partners could not be loaded."
+    },
+    "referrals": {
+      "title": "Referrals",
+      "context": "Customers bound to a partner, newest first.",
+      "filter": "Show",
+      "all": "All",
+      "onlyBlocked": "Blocked only",
+      "onlyUnblocked": "Not blocked",
+      "bound": "Bound",
+      "partner": "Partner",
+      "customer": "Customer",
+      "source": "Source",
+      "blockedReason": "Blocked because",
+      "unblock": "Unblock",
+      "unblockTitle": "Unblock this referral?",
+      "unblockText": "The customer counts for the partner again and earns commission from now on.",
+      "empty": "No referrals.",
+      "loadFailed": "The referrals could not be loaded."
+    },
+    "misses": {
+      "title": "Attribution misses",
+      "context": "Payments with a partner signal that could not be assigned.",
+      "date": "Date",
+      "invoice": "Invoice",
+      "reason": "Reason",
+      "amount": "Amount",
+      "empty": "No attribution misses.",
+      "loadFailed": "The attribution misses could not be loaded."
+    },
+    "partner": {
+      "context": "Status, taxes, rates and promotion codes.",
+      "notFound": "Partner not found",
+      "notFoundText": "This partner does not exist.",
+      "loadFailed": "The partner could not be loaded.",
+      "saved": "Saved.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "rejectTitle": "Reject this application?",
+      "rejectText": "The partner's codes are deactivated.",
+      "suspend": "Suspend",
+      "suspendTitle": "Suspend partner",
+      "suspendChoose": "What stops?",
+      "reactivate": "Reactivate",
+      "suspendMode": "Suspended for",
+      "terms": "Terms version",
+      "payoutDetails": "Payout details",
+      "billingDetails": "Billing details",
+      "stored": "Stored",
+      "missing": "Missing",
+      "tax": {
+        "title": "Tax",
+        "rate": "VAT rate (%)",
+        "note": "Note on credit notes",
+        "noteHint": "Optional, e.g. reverse charge.",
+        "invalid": "Enter a rate from 0 to 100."
+      },
+      "rates": {
+        "title": "Rate overrides",
+        "hint": "An override beats the product rule for customers bound from now on.",
+        "empty": "No overrides.",
+        "product": "Product",
+        "rate": "Rate",
+        "recurring": "Recurring",
+        "cap": "Cap (months)",
+        "capHint": "Optional. Months after binding with commission.",
+        "remove": "Remove override",
+        "removeTitle": "Remove this override?",
+        "removeText": "The product rule applies again to customers bound from now on.",
+        "chooseProduct": "Choose a product",
+        "productRequired": "Choose a product.",
+        "kind": "Kind",
+        "percent": "Percent",
+        "fixed": "Fixed amount",
+        "bp": "Rate (basis points)",
+        "bpHint": "100 basis points are 1 %. 0 to 10000.",
+        "amount": "Amount",
+        "currency": "Currency",
+        "set": "Set override",
+        "invalidBp": "Enter a whole number from 0 to 10000.",
+        "invalidAmount": "Enter an amount such as 12.50.",
+        "invalidCurrency": "Enter a three-letter currency code, e.g. EUR.",
+        "invalidCap": "Enter a whole number of at least 1."
+      },
+      "codes": {
+        "title": "Promotion codes",
+        "empty": "No codes.",
+        "code": "Code",
+        "active": "Active",
+        "on": "Active",
+        "off": "Inactive",
+        "hint": "Letters, digits and dashes. Stored uppercase.",
+        "create": "Create code",
+        "codeRequired": "Enter a code."
+      }
+    },
+    "tags": {
+      "add": "Add",
+      "remove": "Remove {name}"
+    },
+    "products": {
+      "title": "Products",
+      "context": "What partners promote, and where it is sold.",
+      "new": "New product",
+      "name": "Name",
+      "slug": "Slug",
+      "stripeAccount": "Stripe account",
+      "appKey": "App key",
+      "status": "Status",
+      "on": "Active",
+      "off": "Inactive",
+      "empty": "No products yet.",
+      "loadFailed": "The products could not be loaded."
+    },
+    "product": {
+      "context": "Settings and commission rules.",
+      "newTitle": "New product",
+      "notFound": "Product not found",
+      "notFoundText": "This product does not exist.",
+      "loadFailed": "The product could not be loaded.",
+      "saved": "Saved.",
+      "required": "Required.",
+      "invalidDays": "Enter a whole number of days (cookie days at least 1).",
+      "slug": "Slug",
+      "name": "Name",
+      "issuer": "Issuer",
+      "chooseIssuer": "Choose an issuer",
+      "stripeAccount": "Stripe account",
+      "appKey": "App key",
+      "priceIds": "Stripe price IDs",
+      "priceIdsHint": "Press Enter to add. Empty matches by app key only.",
+      "coupon": "Coupon ID",
+      "cookieDays": "Cookie days",
+      "cookieDaysHint": "Click attribution window, 1 to 365 days. 30 when empty.",
+      "holdDays": "Hold days",
+      "holdDaysHint": "Days before a commission becomes payable. 30 when empty.",
+      "origins": "Allowed origins",
+      "originsHint": "Press Enter to add, e.g. https://example.com.",
+      "landingUrl": "Landing page URL",
+      "active": "Active",
+      "partnerPage": "Partner page",
+      "partnerPageHint": "The product's own page for new partners. All fields are optional.",
+      "openPartnerPage": "Open partner page",
+      "headline": "Headline",
+      "headlineHint": "At most 120 characters. Empty: the product name.",
+      "pitch": "Selling points",
+      "pitchHint": "One point per line, at most 5 points of up to 160 characters each.",
+      "logoUrl": "Logo URL",
+      "logoUrlHint": "https address of the logo.",
+      "brandColor": "Brand colour",
+      "brandColorHint": "As #RRGGBB. Colours the partner page button; the text colour follows automatically.",
+      "headlineTooLong": "At most 120 characters.",
+      "invalidPitch": "At most 5 points, each up to 160 characters.",
+      "invalidLogo": "Enter an https URL.",
+      "invalidColor": "Enter a colour as #RRGGBB."
+    },
+    "rules": {
+      "title": "Commission rules",
+      "hint": "Rules cannot be changed or deleted. The newest rule that was valid when a customer was bound applies.",
+      "empty": "No rules yet.",
+      "validFrom": "Valid from",
+      "rate": "Rate",
+      "recurring": "Recurring",
+      "cap": "Cap in months",
+      "capHint": "Months after binding with recurring commission. Empty is unlimited.",
+      "kind": "Kind",
+      "percent": "Percent",
+      "fixed": "Fixed amount",
+      "bp": "Rate (basis points)",
+      "bpHint": "100 basis points are 1 %. 0 to 10000.",
+      "amount": "Amount",
+      "currency": "Currency",
+      "add": "Add rule",
+      "invalidDate": "Enter a date.",
+      "invalidBp": "Enter a whole number from 0 to 10000.",
+      "invalidAmount": "Enter an amount such as 12.50.",
+      "invalidCurrency": "Enter a three-letter currency code, e.g. EUR.",
+      "invalidCap": "Enter a whole number of at least 1."
+    },
+    "issuers": {
+      "title": "Issuers",
+      "context": "The legal entities that issue credit notes.",
+      "legalName": "Legal name",
+      "country": "Country",
+      "prefix": "Credit note prefix",
+      "empty": "No issuers yet.",
+      "loadFailed": "The issuers could not be loaded.",
+      "newTitle": "New issuer",
+      "editTitle": "Edit issuer",
+      "address1": "Address",
+      "address2": "Address line 2",
+      "postalCode": "Postal code",
+      "city": "City",
+      "countryHint": "Two-letter country code, e.g. DE.",
+      "vatId": "VAT ID",
+      "taxNumber": "Tax number",
+      "required": "Required.",
+      "invalidCountry": "Enter a two-letter country code.",
+      "create": "Create issuer"
+    },
+    "ledger": {
+      "title": "Ledger",
+      "context": "All commission entries of all partners, newest first.",
+      "partner": "Partner",
+      "product": "Product",
+      "allProducts": "All products",
+      "filter": "Filter",
+      "earned": "Earned",
+      "kind": "Type",
+      "amount": "Amount",
+      "status": "Status",
+      "note": "Note",
+      "empty": "No entries.",
+      "loadFailed": "The ledger could not be loaded.",
+      "book": "Book adjustment",
+      "adjustment": {
+        "title": "Book adjustment",
+        "partnerId": "Partner ID",
+        "product": "Product",
+        "chooseProduct": "Choose a product",
+        "currency": "Currency",
+        "amount": "Amount",
+        "amountHint": "Signed, in major units. -12.50 deducts, 12.50 adds.",
+        "note": "Note",
+        "submit": "Book",
+        "done": "Adjustment booked.",
+        "partnerRequired": "Enter the partner ID.",
+        "productRequired": "Choose a product.",
+        "invalidCurrency": "Enter a three-letter currency code.",
+        "invalidAmount": "Enter a signed amount other than zero, e.g. -12.50.",
+        "noteRequired": "A note is required."
+      }
+    },
+    "payouts": {
+      "title": "Payouts",
+      "context": "Credit notes by period. Export the bank transfer per issuer, then mark each payout paid.",
+      "period": "Period",
+      "number": "Credit note",
+      "partner": "Partner",
+      "net": "Net",
+      "gross": "Gross",
+      "status": "Status",
+      "paid": "Paid",
+      "open": "Open",
+      "markPaid": "Mark paid",
+      "markTitle": "Mark this payout as paid?",
+      "markText": "Do this only after the transfer. The payout drops out of the CSV export.",
+      "marked": "Payout marked as paid.",
+      "csv": "Download CSV: {issuer}",
+      "csvFailed": "The CSV could not be downloaded.",
+      "csvTitle": "Bank transfer CSV",
+      "newRun": "New payout run",
+      "empty": "No payouts in this period.",
+      "loadFailed": "The payouts could not be loaded.",
+      "issuersFailed": "The issuers could not be loaded."
+    },
+    "payoutRun": {
+      "title": "Payout run",
+      "context": "Preview the credit notes of a period first, then create them.",
+      "period": "Period",
+      "invalidPeriod": "Choose a month.",
+      "preview": "Preview",
+      "create": "Create payouts",
+      "previewTitle": "Preview",
+      "createdTitle": "Created",
+      "noCreated": "No payouts.",
+      "skippedTitle": "Skipped",
+      "noSkipped": "Nothing skipped.",
+      "previewNote": "Nothing is created yet.",
+      "done": "Payouts created.",
+      "toPayouts": "Open the payouts of {period}",
+      "partner": "Partner",
+      "number": "Credit note",
+      "gross": "Gross",
+      "reason": "Reason",
+      "amount": "Balance",
+      "program": "Program"
+    },
+    "program": {
+      "label": "Program",
+      "all": "All programs"
+    },
+    "programs": {
+      "title": "Programs",
+      "context": "The tenants on this instance. Each has its own hosts, login, terms and branding.",
+      "name": "Name",
+      "slug": "Slug",
+      "slugHint": "Lowercase letters, digits and hyphens.",
+      "hosts": "Hosts",
+      "hostsHint": "Hostnames that resolve to this program.",
+      "oidcIssuer": "OIDC issuer",
+      "oidcJwksUri": "OIDC JWKS URI",
+      "oidcClientId": "OIDC client ID",
+      "oidcAudience": "OIDC audience",
+      "termsVersion": "Terms version",
+      "termsText": "Terms text",
+      "font": "Font",
+      "fonts": {
+        "system": "System",
+        "fredoka": "Fredoka"
+      },
+      "primaryColor": "Primary colour",
+      "backgroundColor": "Background colour",
+      "textColor": "Text colour",
+      "colorHint": "Optional. #RRGGBB, else the default.",
+      "logoUrl": "Logo URL",
+      "empty": "No programs yet.",
+      "loadFailed": "The programs could not be loaded.",
+      "newTitle": "New program",
+      "editTitle": "Edit program",
+      "create": "Create program",
+      "required": "Required.",
+      "invalidSlug": "Lowercase letters, digits and hyphens only.",
+      "invalidUrl": "Enter an https URL.",
+      "invalidColor": "Enter a colour as #RRGGBB."
+    }
+  },
+  "skipReason": {
+    "not_positive": "The balance is not positive.",
+    "below_minimum": "The balance is below the minimum.",
+    "missing_payout_details": "The partner has no bank details.",
+    "missing_billing_details": "The billing details are incomplete.",
+    "missing_tax_rate": "No tax rate is set for the partner.",
+    "already_paid_out_for_period": "A payout for this period already exists."
+  },
+  "productPage": {
+    "eyebrow": "{name} partner program",
+    "offer": {
+      "first": "{rate} commission on the first payment",
+      "every": "{rate} commission on every payment, for as long as the customer pays",
+      "everyCapped": "{rate} commission on every payment, for one month | {rate} commission on every payment, for {months} months"
+    },
+    "cookieLabel": "Cookie duration",
+    "cookieDays": "A click counts for one day. | A click counts for {days} days.",
+    "holdLabel": "Holding period",
+    "holdDays": "Commission is payable at once. | Commission is payable after one day. | Commission is payable after {days} days.",
+    "cta": "Become a partner",
+    "program": "One partner account for every product in the program.",
+    "terms": "Partner terms",
+    "loadFailed": "The product could not be loaded."
+  }
+}

@@ -1,0 +1,6 @@
+*.db
+*.db-*
+node_modules
+.env
+.superpowers
+.git

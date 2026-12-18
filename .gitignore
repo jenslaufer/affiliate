@@ -1,0 +1,10 @@
+.superpowers/
+node_modules/
+dist/
+*.db
+*.db-*
+.env
+dist-e2e/
+test-results/
+playwright-report/
+frontend/e2e/.tmp/

@@ -1,0 +1,7 @@
+extends:
+  - recommended
+rules:
+  # Every operation declares `default` → Problem, which covers 400/401/403/429.
+  operation-4xx-response: off
+  # Private service, no public license.
+  info-license: off

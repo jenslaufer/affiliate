@@ -1,0 +1,30 @@
+{
+  "issuers": [
+    {
+      "key": "main",
+      "legal_name": "Demo GmbH",
+      "address_line1": "Hauptstrasse 1",
+      "postal_code": "10115",
+      "city": "Berlin",
+      "country": "DE",
+      "credit_note_prefix": "GS-"
+    }
+  ],
+  "products": [
+    {
+      "issuer": "main",
+      "slug": "demo",
+      "name": "Demo App",
+      "stripe_account": "test",
+      "app_key": "demo",
+      "price_ids": ["price_e2e"],
+      "cookie_days": 30,
+      "hold_days": 30,
+      "landing_url": "https://demo.example.test/",
+      "partner_headline": "Earn with Demo App",
+      "partner_pitch": ["Customers stay for years", "Commission on every payment"],
+      "brand_color": "#0a7cff",
+      "rules": [{ "kind": "percent", "value_bp": 3000, "recurring": true, "valid_from": "2026-01-01T00:00:00Z" }]
+    }
+  ]
+}

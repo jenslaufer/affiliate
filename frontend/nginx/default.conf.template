@@ -1,0 +1,38 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    # ${OIDC_ISSUER_ORIGIN} is filled in at container start (envsubst on /etc/nginx/templates,
+    # a feature of the nginx-unprivileged image). The SPA calls the issuer's token endpoint, so
+    # connect-src needs its origin. HSTS lives in the Caddy snippet, where TLS ends.
+    # img-src allows https: for the product logos on /p/<slug> (admin-set logo_url, https only,
+    # hosted on the product's own site). An image cannot run script; the cost is that a logo host
+    # sees the visitor's IP (the <img> sends no referrer). Scripts and styles stay 'self'.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src 'self' ${OIDC_ISSUER_ORIGIN}; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+
+    # API paths, for a setup without a front proxy (docker compose up): the SPA calls /v1 on its
+    # own origin. Behind Caddy these paths go to affiliate-api directly and never reach nginx.
+    # The variable defers the DNS lookup, so nginx starts even while affiliate-api is down.
+    location ~ ^/(v1/|s\.js$|healthz$) {
+        resolver 127.0.0.11 valid=10s;
+        set $api http://affiliate-api:8080;
+        proxy_pass $api;
+        proxy_set_header Host $host;
+    }
+
+    # Vite hashes asset names: cache for a year.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # SPA fallback. index.html stays uncached so a deploy takes effect at once.
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "evt_1CheckoutCompleted0000000",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": 1764151090,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": {"id": null, "idempotency_key": null},
+  "type": "checkout.session.completed",
+  "data": {
+    "object": {
+      "id": "cs_test_a1DemoappCheckout0001",
+      "object": "checkout.session",
+      "amount_subtotal": 5530,
+      "amount_total": 6581,
+      "client_reference_id": null,
+      "created": 1764151000,
+      "currency": "eur",
+      "customer": "cus_TestDemo0001",
+      "customer_creation": "always",
+      "customer_details": {"email": "kunde@example.com", "name": "Erika Mustermann", "address": {"country": "DE"}},
+      "customer_email": null,
+      "invoice": "in_1SubDemoapp000000000",
+      "livemode": false,
+      "metadata": {"app": "demoapp", "aff_ref": "PARTNER1"},
+      "mode": "subscription",
+      "payment_status": "paid",
+      "status": "complete",
+      "subscription": "sub_1SubDemoapp00000",
+      "subscription_data": null,
+      "total_details": {"amount_discount": 0, "amount_shipping": 0, "amount_tax": 1051},
+      "url": null
+    }
+  }
+}

@@ -1,0 +1,2360 @@
+openapi: 3.1.0
+info:
+  title: Affiliate API
+  version: 1.0.0
+  description: |
+    Partner links and codes, Stripe webhooks, commission ledger, monthly payouts.
+
+    Conventions:
+    - Errors are RFC 9457 `application/problem+json` (`Problem`). `code` is a stable
+      snake_case string that clients translate. Each error response lists its codes.
+    - Money is `{amount, currency}`: `amount` in int64 minor units, `currency` lowercase
+      ISO 4217. Percent rates are basis points (`3000` = 30 %).
+    - IDs are UUID v7 strings. Times are RFC 3339 UTC. Payout periods are `YYYY-MM` (UTC).
+    - Paginated lists take `limit` (default 50, max 200) and an opaque `cursor`, and
+      answer `{items, next_cursor}`. `next_cursor` is absent on the last page.
+    - Partner routes need a Launch Kit bearer token of the host program's client. Admin
+      routes need a token of the admin program `solytics` (tenant `affiliate`) with the claim
+      `role: admin`, on any host; an admin role from another program's tenant is not an admin.
+      Agents call admin routes with a client_credentials token of a service client of that
+      tenant listed in `ADMIN_CLIENT_IDS` (aud = sub = its client ID).
+servers:
+  - url: https://affiliate.solytics.de
+tags:
+  - name: public
+    description: No authentication.
+  - name: partner
+    description: Bearer token of the signed-in partner.
+  - name: admin
+    description: "Bearer token with `role: admin`, or a client_credentials token of a service client in `ADMIN_CLIENT_IDS`."
+security:
+  - bearer: []
+
+paths:
+  # ---------------------------------------------------------------- public
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Liveness check
+      tags: [public]
+      security: []
+      responses:
+        "200":
+          description: Service is up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/openapi.yaml:
+    get:
+      operationId: getOpenAPISpec
+      summary: This OpenAPI document
+      tags: [public]
+      security: []
+      responses:
+        "200":
+          description: The spec as YAML.
+          content:
+            application/yaml:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /s.js:
+    get:
+      operationId: getSnippet
+      summary: Click-tracking snippet for product landing pages
+      tags: [public]
+      security: []
+      responses:
+        "200":
+          description: The snippet.
+          content:
+            text/javascript:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/webhooks/stripe/{account}:
+    post:
+      operationId: receiveStripeWebhook
+      summary: Stripe webhook endpoint of one configured Stripe account
+      tags: [public]
+      security: []
+      parameters:
+        - name: account
+          in: path
+          required: true
+          description: Name of the Stripe account in the service configuration.
+          schema:
+            type: string
+        - name: Stripe-Signature
+          in: header
+          required: true
+          description: Stripe signature header, verified against the account's signing secret.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        description: Raw Stripe event. The handler verifies the signature over the raw bytes.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Event accepted (processed now or already processed before).
+        "400":
+          description: "Codes: `invalid_signature`, `invalid_payload`, `api_version_mismatch`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Code: `unknown_account`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: "Code: `internal`. Stripe retries the event."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/clicks:
+    options:
+      operationId: preflightClick
+      summary: CORS preflight of the click request
+      description: Answers for any origin in `allowed_origins` of an active product. Served by a hand route.
+      tags: [public]
+      security: []
+      responses:
+        "204":
+          description: Origin allowed.
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+            Access-Control-Allow-Headers:
+              schema:
+                type: string
+        "403":
+          description: "Code: `origin_not_allowed`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createClick
+      summary: Record a click on a partner link
+      description: Called by the snippet. The origin must be in the product's `allowed_origins`.
+      tags: [public]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClickRequest"
+      responses:
+        "201":
+          description: Click recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Click"
+        "403":
+          description: "Code: `origin_not_allowed`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Code: `unknown_partner_or_product`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: "Code: `rate_limited`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/products/public:
+    get:
+      operationId: listPublicProducts
+      summary: Active products, for the sign-up page
+      tags: [public]
+      security: []
+      responses:
+        "200":
+          description: Active products.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PublicProduct"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/products/public/{slug}:
+    get:
+      operationId: getPublicProduct
+      summary: One active product, for its partner page `/p/{slug}`
+      tags: [public]
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The product with its partner-page branding and current offer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicProduct"
+        "404":
+          description: "Code: `not_found`. Unknown or inactive product."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/program:
+    get:
+      operationId: getProgram
+      summary: Public settings of the host's program
+      description: >
+        The program the request host belongs to: its name, branding and the OIDC issuer and
+        client id its login uses. The SPA reads these at runtime, so one web image serves every
+        program. An unknown host answers 404.
+      tags: [public]
+      security: []
+      responses:
+        "200":
+          description: The host's program.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramInfo"
+        "404":
+          description: "Code: `not_found`. The host belongs to no program."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  # ---------------------------------------------------------------- partner
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: The signed-in partner
+      description: Creates the partner with status `none` on the first call of a new token subject.
+      tags: [partner]
+      responses:
+        "200":
+          description: The partner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/me/application:
+    post:
+      operationId: submitApplication
+      summary: Apply as partner
+      tags: [partner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationRequest"
+      responses:
+        "200":
+          description: Application stored; status is `applied`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Partner"
+        "409":
+          description: "Codes: `ref_taken`, `invalid_status`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Codes: `terms_outdated`, `invalid_ref`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/me/payout-details:
+    put:
+      operationId: updatePayoutDetails
+      summary: Set bank details for payouts
+      tags: [partner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutDetails"
+      responses:
+        "200":
+          description: Details stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Partner"
+        "422":
+          description: "Codes: `invalid_iban`; `invalid_account_holder` (starts with `=`, `+`, `-`, `@`, tab or CR, which spreadsheets run as a formula); `invalid_bic` (not 8 or 11 characters `^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$` after trimming and uppercasing)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/me/billing-details:
+    put:
+      operationId: updateBillingDetails
+      summary: Set billing and tax details for credit notes
+      tags: [partner]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BillingDetails"
+      responses:
+        "200":
+          description: Details stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Partner"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/me/links:
+    get:
+      operationId: listMyLinks
+      summary: Link and codes per active product
+      tags: [partner]
+      responses:
+        "200":
+          description: One entry per active product.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartnerLink"
+        "403":
+          description: "Code: `partner_not_active`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/me/stats:
+    get:
+      operationId: getMyStats
+      summary: Clicks, customers and commission by status
+      tags: [partner]
+      parameters:
+        - name: from
+          in: query
+          description: Inclusive start. Absent means since the beginning.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Exclusive end. Absent means now.
+          schema:
+            type: string
+            format: date-time
+        - name: product
+          in: query
+          description: Product slug. Absent means all products.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Stats.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/me/ledger:
+    get:
+      operationId: listMyLedger
+      summary: Own ledger entries, newest first
+      tags: [partner]
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerPage"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/me/payouts:
+    get:
+      operationId: listMyPayouts
+      summary: Own payouts, newest first
+      tags: [partner]
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutPage"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/me/payouts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      operationId: getMyPayout
+      summary: One own payout (credit note view)
+      tags: [partner]
+      responses:
+        "200":
+          description: The payout.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payout"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  # ---------------------------------------------------------------- admin
+  /v1/admin/overview:
+    get:
+      operationId: getOverview
+      summary: Totals per product and status, and open admin tasks
+      tags: [admin]
+      responses:
+        "200":
+          description: Overview.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Overview"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/issuers:
+    get:
+      operationId: listIssuers
+      summary: All issuers
+      tags: [admin]
+      responses:
+        "200":
+          description: All issuers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Issuer"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createIssuer
+      summary: Create an issuer
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssuerInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Issuer"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/issuers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    put:
+      operationId: updateIssuer
+      summary: Replace an issuer's data
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssuerInput"
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Issuer"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/products:
+    get:
+      operationId: listProducts
+      summary: All products
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/ProgramFilter"
+      responses:
+        "200":
+          description: All products.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createProduct
+      summary: Create a product
+      description: The product belongs to the `program` (slug) when given, else the request host's program.
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/ProgramFilter"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "409":
+          description: "Code: `slug_taken`, or `app_key_taken` (another active product of the Stripe account has this `app_key`)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Code: `unknown_stripe_account` or `unknown_issuer`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/products/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    put:
+      operationId: updateProduct
+      summary: Replace a product's data
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `slug_taken`, or `app_key_taken` (another active product of the Stripe account has this `app_key`)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Code: `unknown_stripe_account` or `unknown_issuer`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/products/{id}/rules:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      operationId: listRules
+      summary: Commission rules of a product, newest `valid_from` first
+      tags: [admin]
+      responses:
+        "200":
+          description: All rules of the product.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommissionRule"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createRule
+      summary: Add a commission rule (rules are append-only)
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RuleInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommissionRule"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `rule_exists`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners:
+    get:
+      operationId: listPartners
+      summary: Partners, filterable by status
+      tags: [admin]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/PartnerStatus"
+        - $ref: "#/components/parameters/ProgramFilter"
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartnerPage"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      operationId: getPartner
+      summary: One partner with all details
+      tags: [admin]
+      responses:
+        "200":
+          description: The partner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartner"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners/{id}/approve:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    post:
+      operationId: approvePartner
+      summary: Approve an application (applied → active)
+      tags: [admin]
+      responses:
+        "200":
+          description: Partner is active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartner"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `invalid_status`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Code: `stripe_unavailable`. The service stored nothing, but some Stripe codes may already be toggled; a retry is safe."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners/{id}/reject:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    post:
+      operationId: rejectPartner
+      summary: Reject an application; deactivates the partner's codes
+      tags: [admin]
+      responses:
+        "200":
+          description: Partner is rejected.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartner"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `invalid_status`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Code: `stripe_unavailable`. The service stored nothing, but some Stripe codes may already be toggled; a retry is safe."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners/{id}/reactivate:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    post:
+      operationId: reactivatePartner
+      summary: Reactivate a suspended partner; restores the partner's codes
+      tags: [admin]
+      responses:
+        "200":
+          description: Partner is active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartner"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `invalid_status`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Code: `stripe_unavailable`. The service stored nothing, but some Stripe codes may already be toggled; a retry is safe."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners/{id}/suspend:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    post:
+      operationId: suspendPartner
+      summary: Suspend a partner; deactivates the partner's codes
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuspendRequest"
+      responses:
+        "200":
+          description: Partner is suspended.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartner"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `invalid_status`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Code: `stripe_unavailable`. The service stored nothing, but some Stripe codes may already be toggled; a retry is safe."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners/{id}/tax:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    put:
+      operationId: setPartnerTax
+      summary: Set the VAT rate for the partner's credit notes
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerTaxInput"
+      responses:
+        "200":
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartner"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners/{id}/rates/{productId}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+      - name: productId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/Id"
+    put:
+      operationId: setPartnerRate
+      summary: Set the partner's rate override for a product
+      description: The override beats the product rule for customers bound from now on.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerRateInput"
+      responses:
+        "200":
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartner"
+        "404":
+          description: "Code: `not_found` (partner or product)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `program_mismatch` (partner and product belong to different programs)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deletePartnerRate
+      summary: Remove the partner's rate override for a product
+      tags: [admin]
+      responses:
+        "200":
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPartner"
+        "404":
+          description: "Code: `not_found` (partner or override)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/partners/{id}/codes:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    post:
+      operationId: createPartnerCode
+      summary: Create a Stripe promotion code for the partner on the product's coupon
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PartnerCodeInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PartnerCode"
+        "404":
+          description: "Code: `not_found` (partner or product)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Codes: `product_has_no_coupon`, `partner_not_active`, `code_taken` (the product already has this code), `program_mismatch` (partner and product belong to different programs)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: "Code: `stripe_unavailable`. The service stored nothing, but some Stripe codes may already be toggled; a retry is safe."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/referrals:
+    get:
+      operationId: listReferrals
+      summary: Customer bindings, newest first
+      tags: [admin]
+      parameters:
+        - name: blocked
+          in: query
+          description: true lists only blocked referrals, false only unblocked. Absent lists all.
+          schema:
+            type: boolean
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralPage"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/referrals/{id}/unblock:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    post:
+      operationId: unblockReferral
+      summary: Unblock a referral (e.g. a wrongly detected self-referral)
+      tags: [admin]
+      responses:
+        "200":
+          description: Unblocked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Referral"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `not_blocked`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/attribution-misses:
+    get:
+      operationId: listAttributionMisses
+      summary: Payments with an attribution signal that could not be bound, newest first
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttributionMissPage"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/ledger:
+    get:
+      operationId: listLedger
+      summary: Ledger entries, newest first
+      tags: [admin]
+      parameters:
+        - name: partner
+          in: query
+          description: Partner ID.
+          schema:
+            $ref: "#/components/schemas/Id"
+        - name: product
+          in: query
+          description: Product ID.
+          schema:
+            $ref: "#/components/schemas/Id"
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerPage"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/adjustments:
+    post:
+      operationId: createAdjustment
+      summary: Book a manual adjustment (positive or negative)
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdjustmentInput"
+      responses:
+        "201":
+          description: Booked.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerEntry"
+        "404":
+          description: "Code: `not_found` (partner or product)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `program_mismatch` (partner and product belong to different programs)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/payout-runs:
+    post:
+      operationId: createPayoutRun
+      summary: Create the payouts of a period, or preview them with `dry_run`
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutRunRequest"
+      responses:
+        "200":
+          description: Created (or, with `dry_run`, would-be) payouts and skipped balances.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutRunResult"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/payouts:
+    get:
+      operationId: listPayouts
+      summary: Payouts, newest first
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/PeriodParam"
+        - $ref: "#/components/parameters/IssuerParam"
+        - $ref: "#/components/parameters/ProgramFilter"
+        - $ref: "#/components/parameters/CursorParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutPage"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/payouts.csv:
+    get:
+      operationId: exportPayoutsCsv
+      summary: Payouts as CSV for the bank transfer
+      description: >-
+        The bank batch: unpaid payouts only (`paid_at` unset), in creation order. A payout
+        marked paid drops out, so a re-export cannot pay it twice. 400 `invalid_request`
+        for a malformed `period`.
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/PeriodParam"
+        - $ref: "#/components/parameters/IssuerParam"
+        - $ref: "#/components/parameters/ProgramFilter"
+      responses:
+        "200":
+          description: CSV, one row per payout.
+          content:
+            text/csv:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/payouts/{id}/paid:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    post:
+      operationId: markPayoutPaid
+      summary: Mark a payout as paid
+      tags: [admin]
+      responses:
+        "200":
+          description: Marked paid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payout"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `already_paid`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/programs:
+    get:
+      operationId: listPrograms
+      summary: All programs
+      tags: [admin]
+      responses:
+        "200":
+          description: All programs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Program"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createProgram
+      summary: Create a program
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgramInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Program"
+        "409":
+          description: "Code: `slug_taken` or `host_taken` (a host already belongs to another program)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Code: `invalid_request` (e.g. unknown font, missing OIDC settings)."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+  /v1/admin/programs/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdParam"
+    get:
+      operationId: getProgramById
+      summary: One program
+      tags: [admin]
+      responses:
+        "200":
+          description: The program.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Program"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: updateProgram
+      summary: Replace a program's data
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgramInput"
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Program"
+        "404":
+          description: "Code: `not_found`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: "Code: `slug_taken` or `host_taken`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: "Code: `invalid_request`."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Launch Kit access token (RS256). `/v1/me` takes a token of the host program's client and needs
+        an `email` claim (403 `forbidden` otherwise, for example for client_credentials tokens).
+        `/v1/admin` takes only a token of the admin program `solytics` (tenant `affiliate`): a user
+        token with role `admin`, or a client_credentials token (`type: client_credentials`, aud = sub)
+        of a service client listed in `ADMIN_CLIENT_IDS`.
+
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    CursorParam:
+      name: cursor
+      in: query
+      description: Opaque cursor from `next_cursor` of the previous page.
+      schema:
+        type: string
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    PeriodParam:
+      name: period
+      in: query
+      schema:
+        $ref: "#/components/schemas/Period"
+    IssuerParam:
+      name: issuer
+      in: query
+      description: Issuer ID.
+      schema:
+        $ref: "#/components/schemas/Id"
+    ProgramFilter:
+      name: program
+      in: query
+      description: Program slug of the admin's program switcher. When set, only this program's rows are returned.
+      schema:
+        type: string
+
+  responses:
+    Problem:
+      description: "Any other error, e.g. 400 `invalid_request`, 401 `unauthorized`, 403 `forbidden`, 429 `rate_limited`, 500 `internal`, 501 `not_implemented`, 502 `stripe_unavailable`."
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+
+  schemas:
+    # ------------------------------------------------------------ basics
+    Id:
+      type: string
+      format: uuid
+      description: UUID v7.
+      x-go-type: string
+    Period:
+      type: string
+      pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      description: Payout period `YYYY-MM` (UTC).
+      examples: ["2026-11"]
+    Currency:
+      type: string
+      pattern: "^[a-z]{3}$"
+      description: Lowercase ISO 4217 code.
+      examples: ["eur"]
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: integer
+          format: int64
+          description: Minor units (cents), signed.
+        currency:
+          $ref: "#/components/schemas/Currency"
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          description: URI reference identifying the problem type; `about:blank` by default.
+        title:
+          type: string
+          description: Short summary, the HTTP status text.
+        status:
+          type: integer
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Human-readable explanation of this occurrence.
+        code:
+          type: string
+          pattern: "^[a-z][a-z0-9_]*$"
+          description: Stable snake_case error code for client translation.
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          examples: ["ok"]
+
+    # ------------------------------------------------------------ enums
+    PartnerStatus:
+      type: string
+      enum: [none, applied, active, suspended, rejected]
+    SuspendMode:
+      type: string
+      enum: [new_only, all]
+      description: "`new_only`: no new customers bind; commission on existing customers continues. `all`: no new bindings and no new commission."
+    RuleKind:
+      type: string
+      enum: [percent, fixed]
+      description: "`percent` uses `value_bp`, `fixed` uses `value_amount`."
+    LedgerKind:
+      type: string
+      enum: [commission, reversal, adjustment]
+    EntryStatus:
+      type: string
+      enum: [pending, payable, in_payout, paid, blocked]
+    ReferralSource:
+      type: string
+      enum: [code, link]
+    AttributionMissReason:
+      type: string
+      enum: [click_expired, click_partner_mismatch, partner_not_active, unknown_ref, unknown_code, currency_mismatch]
+
+    # ------------------------------------------------------------ public
+    ClickRequest:
+      type: object
+      required: [product, ref, visitor_id]
+      properties:
+        product:
+          type: string
+          description: Product slug.
+        ref:
+          type: string
+          description: Partner ref from the link's `via` parameter.
+        visitor_id:
+          type: string
+          description: Random visitor id from the snippet cookie.
+        path:
+          type: string
+          description: Landing path.
+        referrer:
+          type: string
+          description: Referrer URL; only its host is stored.
+    Click:
+      type: object
+      required: [click_id, cookie_days]
+      properties:
+        click_id:
+          type: string
+          pattern: "^[a-z2-7]{12}$"
+          description: Random click id, 12 characters base32 lowercase (not a UUID).
+        cookie_days:
+          type: integer
+          description: Attribution window of the product in days.
+    PublicProduct:
+      type: object
+      required: [slug, name, landing_url]
+      description: >-
+        A product as partners see it. The public product endpoints also set the branding, `cookie_days`,
+        `hold_days` and `commission`; inside a `PartnerLink` only slug, name and landing_url are set.
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        landing_url:
+          type: string
+          format: uri
+        partner_headline:
+          type: string
+        partner_pitch:
+          type: array
+          items:
+            type: string
+        logo_url:
+          type: string
+          format: uri
+        brand_color:
+          type: string
+        cookie_days:
+          type: integer
+        hold_days:
+          type: integer
+        commission:
+          $ref: "#/components/schemas/PublicCommission"
+    PublicCommission:
+      type: object
+      description: The product's rule in force now. Absent when no rule applies yet.
+      required: [kind, recurring]
+      properties:
+        kind:
+          $ref: "#/components/schemas/RuleKind"
+        value_bp:
+          type: integer
+          description: Basis points; set when `kind` is `percent`.
+        value_amount:
+          $ref: "#/components/schemas/Money"
+        recurring:
+          type: boolean
+        cap_months:
+          type: integer
+          description: Months of recurring commission. Absent means unlimited.
+
+    Branding:
+      type: object
+      required: [font]
+      description: >-
+        A program's look. The SPA sets the role tokens (`--color-primary`, `--color-bg`,
+        `--color-text`, `--font-sans`) from these at runtime via CSSOM. `font` is a key from the
+        fixed list of fonts self-hosted in the web image, so no external font URL is used.
+      properties:
+        logo_url:
+          type: string
+          format: uri
+        primary_color:
+          type: string
+          description: "#RRGGBB."
+        background_color:
+          type: string
+          description: "#RRGGBB."
+        text_color:
+          type: string
+          description: "#RRGGBB."
+        font:
+          type: string
+          enum: [system, fredoka]
+    ProgramOIDC:
+      type: object
+      required: [issuer, client_id, audience]
+      description: OIDC settings the SPA uses to sign the partner in at the program's Launch Kit client.
+      properties:
+        issuer:
+          type: string
+          format: uri
+        client_id:
+          type: string
+        audience:
+          type: string
+    ProgramInfo:
+      type: object
+      required: [slug, name, oidc, terms_version, branding]
+      description: Public settings of a program, read by the SPA at runtime (`GET /v1/program`).
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        oidc:
+          $ref: "#/components/schemas/ProgramOIDC"
+        terms_version:
+          type: string
+        terms_text:
+          type: string
+          description: The program's partner terms text, when it sets one.
+        branding:
+          $ref: "#/components/schemas/Branding"
+
+    # ------------------------------------------------------------ partner
+    Partner:
+      type: object
+      required: [id, email, status, has_payout_details, has_billing_details, created_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        has_payout_details:
+          type: boolean
+          description: Bank details are stored. The details themselves are never returned.
+        has_billing_details:
+          type: boolean
+          description: Billing details are stored. The details themselves are never returned.
+        ref:
+          type: string
+          description: Public short slug used in links. Set on application.
+        email:
+          type: string
+          format: email
+        status:
+          $ref: "#/components/schemas/PartnerStatus"
+        suspend_mode:
+          $ref: "#/components/schemas/SuspendMode"
+        terms_version:
+          type: string
+          description: Accepted terms version.
+        created_at:
+          type: string
+          format: date-time
+    Me:
+      type: object
+      required: [partner, is_admin, current_terms_version]
+      properties:
+        partner:
+          $ref: "#/components/schemas/Partner"
+        is_admin:
+          type: boolean
+          description: True only for a token of the admin program `solytics` with role `admin`.
+        current_terms_version:
+          type: string
+          description: Terms version an application must accept.
+    ApplicationRequest:
+      type: object
+      required: [ref, terms_version]
+      properties:
+        ref:
+          type: string
+          description: Desired public ref.
+        terms_version:
+          type: string
+          description: Must equal `Me.current_terms_version`.
+        note:
+          type: string
+    PayoutDetails:
+      type: object
+      required: [account_holder, iban]
+      properties:
+        account_holder:
+          type: string
+        iban:
+          type: string
+        bic:
+          type: string
+    BillingDetails:
+      type: object
+      required: [legal_name, address_line1, postal_code, city, country, small_business]
+      properties:
+        legal_name:
+          type: string
+        address_line1:
+          type: string
+        address_line2:
+          type: string
+        postal_code:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+          pattern: "^[A-Z]{2}$"
+          description: ISO 3166-1 alpha-2.
+        vat_id:
+          type: string
+        tax_number:
+          type: string
+        small_business:
+          type: boolean
+          description: Small business under § 19 UStG (no VAT).
+    PartnerLink:
+      type: object
+      required: [product, url, codes]
+      properties:
+        product:
+          $ref: "#/components/schemas/PublicProduct"
+        url:
+          type: string
+          format: uri
+          description: Landing URL with `via=<ref>` appended. Sites keep `?ref=` for their own tracking.
+        codes:
+          type: array
+          description: Active promotion codes of the partner for this product.
+          items:
+            type: string
+    StatusTotals:
+      type: object
+      description: Sums per entry status in minor units of `currency`.
+      required: [currency, pending, payable, in_payout, paid, blocked]
+      properties:
+        currency:
+          $ref: "#/components/schemas/Currency"
+        pending:
+          type: integer
+          format: int64
+        payable:
+          type: integer
+          format: int64
+        in_payout:
+          type: integer
+          format: int64
+        paid:
+          type: integer
+          format: int64
+        blocked:
+          type: integer
+          format: int64
+    Stats:
+      type: object
+      required: [clicks, customers, commission]
+      properties:
+        clicks:
+          type: integer
+          format: int64
+        customers:
+          type: integer
+          format: int64
+          description: Customers bound in the range.
+        commission:
+          type: array
+          description: One entry per currency.
+          items:
+            $ref: "#/components/schemas/StatusTotals"
+    LedgerEntry:
+      type: object
+      required: [id, partner_id, product_id, kind, amount, status, earned_at, hold_until]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        partner_id:
+          $ref: "#/components/schemas/Id"
+        product_id:
+          $ref: "#/components/schemas/Id"
+        kind:
+          $ref: "#/components/schemas/LedgerKind"
+        amount:
+          $ref: "#/components/schemas/Money"
+        base:
+          $ref: "#/components/schemas/Money"
+        status:
+          $ref: "#/components/schemas/EntryStatus"
+        invoice_id:
+          type: string
+        charge_id:
+          type: string
+        dispute_id:
+          type: string
+        earned_at:
+          type: string
+          format: date-time
+        hold_until:
+          type: string
+          format: date-time
+        payout_id:
+          $ref: "#/components/schemas/Id"
+        note:
+          type: string
+    LedgerPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LedgerEntry"
+        next_cursor:
+          type: string
+    Payout:
+      type: object
+      description: A credit note. Issuer, billing and payout data are snapshots taken at creation.
+      required:
+        - id
+        - partner_id
+        - issuer_id
+        - period
+        - credit_note_number
+        - net
+        - vat_rate_bp
+        - vat_amount
+        - gross
+        - issuer
+        - partner_billing
+        - partner_payout
+        - entries_count
+        - created_at
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        partner_id:
+          $ref: "#/components/schemas/Id"
+        issuer_id:
+          $ref: "#/components/schemas/Id"
+        period:
+          $ref: "#/components/schemas/Period"
+        credit_note_number:
+          type: string
+        net:
+          $ref: "#/components/schemas/Money"
+        vat_rate_bp:
+          type: integer
+        vat_amount:
+          $ref: "#/components/schemas/Money"
+        gross:
+          $ref: "#/components/schemas/Money"
+        tax_note:
+          type: string
+        issuer:
+          $ref: "#/components/schemas/IssuerInput"
+        partner_billing:
+          $ref: "#/components/schemas/BillingDetails"
+        partner_payout:
+          $ref: "#/components/schemas/PayoutDetails"
+        entries_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        paid_at:
+          type: string
+          format: date-time
+    PayoutPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payout"
+        next_cursor:
+          type: string
+
+    # ------------------------------------------------------------ admin
+    Overview:
+      type: object
+      required: [products, negative_balances, pending_applications, attribution_misses, blocked_referrals]
+      properties:
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductTotals"
+        negative_balances:
+          type: array
+          items:
+            $ref: "#/components/schemas/NegativeBalance"
+        pending_applications:
+          type: integer
+          description: Partners with status `applied`.
+        attribution_misses:
+          type: integer
+        blocked_referrals:
+          type: integer
+    ProductTotals:
+      type: object
+      required: [product, totals]
+      properties:
+        product:
+          $ref: "#/components/schemas/Product"
+        totals:
+          type: array
+          description: One entry per currency.
+          items:
+            $ref: "#/components/schemas/StatusTotals"
+    NegativeBalance:
+      type: object
+      required: [partner_id, ref, balance]
+      properties:
+        partner_id:
+          $ref: "#/components/schemas/Id"
+        ref:
+          type: string
+        balance:
+          $ref: "#/components/schemas/Money"
+    IssuerInput:
+      type: object
+      required: [legal_name, address_line1, postal_code, city, country, credit_note_prefix]
+      properties:
+        legal_name:
+          type: string
+        address_line1:
+          type: string
+        address_line2:
+          type: string
+        postal_code:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+          pattern: "^[A-Z]{2}$"
+          description: ISO 3166-1 alpha-2.
+        vat_id:
+          type: string
+        tax_number:
+          type: string
+        credit_note_prefix:
+          type: string
+          description: Prefix of the issuer's credit-note numbers.
+    Issuer:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: "#/components/schemas/Id"
+        - $ref: "#/components/schemas/IssuerInput"
+    ProductInput:
+      type: object
+      required:
+        - slug
+        - name
+        - issuer_id
+        - stripe_account
+        - app_key
+        - price_ids
+        - allowed_origins
+        - landing_url
+        - active
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        issuer_id:
+          $ref: "#/components/schemas/Id"
+        stripe_account:
+          type: string
+          description: Name of a Stripe account in the service configuration.
+        app_key:
+          type: string
+          description: Value of `metadata.app` on this product's Stripe objects. Unique among the active products of a Stripe account.
+        price_ids:
+          type: array
+          description: Stripe price IDs that belong to the product. Empty matches by `app_key` only.
+          items:
+            type: string
+        stripe_coupon_id:
+          type: string
+          description: Coupon that partner promotion codes are created on.
+        cookie_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: Click attribution window. Defaults to 30 when absent. At most 365, so the 13-month click retention outlives every cookie.
+        hold_days:
+          type: integer
+          minimum: 0
+          description: Days before a commission becomes payable. Defaults to 30 when absent.
+        allowed_origins:
+          type: array
+          description: Origins allowed to post clicks, e.g. `https://example.com`.
+          items:
+            type: string
+        landing_url:
+          type: string
+          format: uri
+        active:
+          type: boolean
+        partner_headline:
+          type: string
+          maxLength: 120
+          description: Headline of the partner page `/p/{slug}`. Empty or absent means none.
+        partner_pitch:
+          type: array
+          maxItems: 5
+          description: Selling points on the partner page, at most 5, each 1–160 characters.
+          items:
+            type: string
+            maxLength: 160
+        logo_url:
+          type: string
+          format: uri
+          pattern: "^https://"
+          description: Logo on the partner page. https only.
+        brand_color:
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+          description: Brand colour `#RRGGBB` of the partner page.
+    Product:
+      allOf:
+        - type: object
+          required: [id, cookie_days, hold_days]
+          properties:
+            id:
+              $ref: "#/components/schemas/Id"
+        - $ref: "#/components/schemas/ProductInput"
+    RuleInput:
+      type: object
+      required: [kind, recurring, valid_from]
+      properties:
+        kind:
+          $ref: "#/components/schemas/RuleKind"
+        value_bp:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: Basis points; set when `kind` is `percent`.
+        value_amount:
+          $ref: "#/components/schemas/Money"
+        recurring:
+          type: boolean
+          description: Commission on every paid invoice, not only the first.
+        cap_months:
+          type: integer
+          minimum: 1
+          description: Months after binding during which recurring commission is earned. Absent means unlimited.
+        valid_from:
+          type: string
+          format: date-time
+          description: The newest rule with `valid_from` ≤ binding time applies.
+    CommissionRule:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id:
+              $ref: "#/components/schemas/Id"
+        - $ref: "#/components/schemas/RuleInput"
+    PartnerRateInput:
+      type: object
+      required: [kind, recurring]
+      properties:
+        kind:
+          $ref: "#/components/schemas/RuleKind"
+        value_bp:
+          type: integer
+          minimum: 0
+          description: Basis points; set when `kind` is `percent`.
+        value_amount:
+          $ref: "#/components/schemas/Money"
+        recurring:
+          type: boolean
+        cap_months:
+          type: integer
+          minimum: 1
+    PartnerRate:
+      allOf:
+        - type: object
+          required: [product_id]
+          properties:
+            product_id:
+              $ref: "#/components/schemas/Id"
+        - $ref: "#/components/schemas/PartnerRateInput"
+    PartnerCodeInput:
+      type: object
+      required: [product_id, code]
+      properties:
+        product_id:
+          $ref: "#/components/schemas/Id"
+        code:
+          type: string
+          description: Code the customer enters at checkout. 1–64 letters, digits or dashes; stored uppercase.
+    PartnerCode:
+      type: object
+      required: [id, product_id, code, active]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        product_id:
+          $ref: "#/components/schemas/Id"
+        code:
+          type: string
+        active:
+          type: boolean
+    AdminPartner:
+      allOf:
+        - $ref: "#/components/schemas/Partner"
+        - type: object
+          required: [rates, codes]
+          properties:
+            payout_details:
+              $ref: "#/components/schemas/PayoutDetails"
+            billing_details:
+              $ref: "#/components/schemas/BillingDetails"
+            vat_rate_bp:
+              type: integer
+              minimum: 0
+              description: VAT rate on credit notes. Absent until the admin sets it.
+            tax_note:
+              type: string
+              description: Note printed on credit notes, e.g. reverse charge.
+            rates:
+              type: array
+              items:
+                $ref: "#/components/schemas/PartnerRate"
+            codes:
+              type: array
+              items:
+                $ref: "#/components/schemas/PartnerCode"
+    AdminPartnerPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminPartner"
+        next_cursor:
+          type: string
+    SuspendRequest:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          $ref: "#/components/schemas/SuspendMode"
+    PartnerTaxInput:
+      type: object
+      required: [vat_rate_bp]
+      properties:
+        vat_rate_bp:
+          type: integer
+          minimum: 0
+        tax_note:
+          type: string
+    Referral:
+      type: object
+      required: [id, partner_id, product_id, stripe_account, stripe_customer, source, bound_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        partner_id:
+          $ref: "#/components/schemas/Id"
+        product_id:
+          $ref: "#/components/schemas/Id"
+        stripe_account:
+          type: string
+        stripe_customer:
+          type: string
+        source:
+          $ref: "#/components/schemas/ReferralSource"
+        bound_at:
+          type: string
+          format: date-time
+        blocked_reason:
+          type: string
+          description: Set while blocked, e.g. `self_referral`.
+    ReferralPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Referral"
+        next_cursor:
+          type: string
+    AttributionMiss:
+      type: object
+      required: [id, product_id, invoice_id, reason, amount, created_at]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        product_id:
+          $ref: "#/components/schemas/Id"
+        invoice_id:
+          type: string
+        reason:
+          $ref: "#/components/schemas/AttributionMissReason"
+        amount:
+          $ref: "#/components/schemas/Money"
+        created_at:
+          type: string
+          format: date-time
+    AttributionMissPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttributionMiss"
+        next_cursor:
+          type: string
+    AdjustmentInput:
+      type: object
+      required: [partner_id, product_id, amount, note]
+      properties:
+        partner_id:
+          $ref: "#/components/schemas/Id"
+        product_id:
+          $ref: "#/components/schemas/Id"
+        amount:
+          $ref: "#/components/schemas/Money"
+        note:
+          type: string
+          minLength: 1
+    PayoutRunRequest:
+      type: object
+      required: [period, dry_run, program]
+      properties:
+        period:
+          $ref: "#/components/schemas/Period"
+        dry_run:
+          type: boolean
+          description: Compute the result without creating payouts.
+        program:
+          type: string
+          description: Program slug. A run pays out only this program's partners; numbering stays per issuer.
+    PayoutRunResult:
+      type: object
+      required: [period, created, skipped]
+      properties:
+        period:
+          $ref: "#/components/schemas/Period"
+        created:
+          type: array
+          items:
+            $ref: "#/components/schemas/Payout"
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/SkippedPayout"
+    SkippedPayout:
+      type: object
+      required: [partner_id, issuer_id, currency, amount, reason]
+      properties:
+        partner_id:
+          $ref: "#/components/schemas/Id"
+        issuer_id:
+          $ref: "#/components/schemas/Id"
+        currency:
+          $ref: "#/components/schemas/Currency"
+        amount:
+          $ref: "#/components/schemas/Money"
+        reason:
+          type: string
+          description: Why no payout was created, e.g. `below_minimum`, `missing_billing_details`.
+
+    # ------------------------------------------------------------ programs (admin)
+    Program:
+      type: object
+      required: [id, slug, name, hosts, oidc, terms_version, branding, created_at]
+      description: A tenant with its own login, terms and branding. Managed by the admin.
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        slug:
+          type: string
+        name:
+          type: string
+        hosts:
+          type: array
+          items:
+            type: string
+          description: Hostnames that resolve to this program.
+        oidc:
+          allOf:
+            - $ref: "#/components/schemas/ProgramOIDC"
+          description: OIDC settings. Admin responses also include the JWKS URI.
+        oidc_jwks_uri:
+          type: string
+          format: uri
+          description: JWKS endpoint for the program's RS256 keys.
+        terms_version:
+          type: string
+        terms_text:
+          type: string
+        branding:
+          $ref: "#/components/schemas/Branding"
+        created_at:
+          type: string
+          format: date-time
+    ProgramInput:
+      type: object
+      required: [slug, name, hosts, oidc_issuer, oidc_jwks_uri, oidc_client_id, oidc_audience, terms_version, branding]
+      properties:
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,63}$"
+        name:
+          type: string
+          minLength: 1
+        hosts:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        oidc_issuer:
+          type: string
+          format: uri
+        oidc_jwks_uri:
+          type: string
+          format: uri
+        oidc_client_id:
+          type: string
+          minLength: 1
+        oidc_audience:
+          type: string
+          minLength: 1
+        terms_version:
+          type: string
+          minLength: 1
+        terms_text:
+          type: string
+        branding:
+          $ref: "#/components/schemas/Branding"

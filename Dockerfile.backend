@@ -1,0 +1,18 @@
+FROM golang:1.27 AS build
+WORKDIR /src/backend
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+COPY backend/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /affiliate ./cmd/affiliate \
+ && mkdir /data
+
+FROM gcr.io/distroless/static:nonroot
+COPY --from=build /affiliate /affiliate
+# Distroless has no shell: create /data in the build stage so the volume inherits its owner.
+COPY --from=build --chown=10001:10001 /data /data
+USER 10001:10001
+ENV DATABASE_PATH=/data/affiliate.db LISTEN_ADDR=:8080
+VOLUME /data
+EXPOSE 8080
+ENTRYPOINT ["/affiliate"]
+CMD ["serve"]

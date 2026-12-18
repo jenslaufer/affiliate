@@ -1,0 +1,25 @@
+# Server only: data on the host (owned by uid 10001), affiliate-api on the reverse proxy's
+# network as `affiliate-api:8080`, affiliate-web as `affiliate-web:8080`. The server's .env sets COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml.
+services:
+  affiliate-api:
+    ports: !reset []
+    volumes: !override
+      - ./data:/data
+    environment:
+      # The deploy_default subnet, set in the server's .env (docs/integration.md, "Deployment behind Caddy").
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    networks:
+      default:
+      deploy_default:
+        aliases: [affiliate-api]
+
+  affiliate-web:
+    ports: !reset []
+    networks:
+      default:
+      deploy_default:
+        aliases: [affiliate-web]
+
+networks:
+  deploy_default:
+    external: true
