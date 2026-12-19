@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -170,7 +171,8 @@ func AdminHost(publicBaseURL string) string {
 // ConfigureAdminProgram renames the seed admin program from env: each non-empty slug, name and
 // host replaces the migration's value. It changes nothing when all args are empty, when the program
 // is absent, or when it no longer has the migration's slug, name and hosts (an admin edited it, or an
-// earlier start renamed it). An error naming the slug means another program already holds it.
+// earlier start renamed it); then it logs one INFO line, unless env already matches. An error naming
+// the slug or host means another program already holds it.
 func ConfigureAdminProgram(ctx context.Context, db *sql.DB, slug, name, host string) error {
 	if slug == "" && name == "" && host == "" {
 		return nil
@@ -184,7 +186,28 @@ func ConfigureAdminProgram(ctx context.Context, db *sql.DB, slug, name, host str
 			return err
 		}
 		if p.Slug != seedSlug || p.Name != seedName || len(p.Hosts) != 1 || p.Hosts[0] != seedHost {
+			if (slug != "" && slug != p.Slug) || (name != "" && name != p.Name) ||
+				(host != "" && (len(p.Hosts) != 1 || p.Hosts[0] != host)) {
+				slog.Info("admin program env values ignored: the program was edited")
+			}
 			return nil
+		}
+		if host != "" {
+			host = strings.ToLower(host)
+			others, err := Programs(ctx, tx)
+			if err != nil {
+				return err
+			}
+			for _, o := range others {
+				if o.ID == p.ID {
+					continue
+				}
+				for _, h := range o.Hosts {
+					if h == host {
+						return fmt.Errorf("admin program host %q is already taken by another program", host)
+					}
+				}
+			}
 		}
 		if slug != "" {
 			p.Slug = slug
