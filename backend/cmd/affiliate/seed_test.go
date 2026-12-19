@@ -53,3 +53,21 @@ func TestSeedFileUnknownIssuer(t *testing.T) {
 		t.Error("want an error for an unknown issuer key")
 	}
 }
+
+func TestSeedProductDefaultsToAdminProgramAfterRename(t *testing.T) {
+	ctx, db := t.Context(), testutil.NewDB(t)
+	if err := store.ConfigureAdminProgram(ctx, db, "acme", "Acme", "affiliate.acme.test"); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "seed.json")
+	if err := os.WriteFile(file, []byte(seedJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := seedFile(ctx, db, file, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	p, err := store.ProductBySlug(ctx, db, store.SeedProgramID, "demo")
+	if err != nil || p.ProgramID != store.SeedProgramID {
+		t.Fatalf("product = %+v, %v", p, err)
+	}
+}

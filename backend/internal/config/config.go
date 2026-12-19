@@ -23,21 +23,27 @@ type Config struct {
 	// AdminClientIDs are Launch Kit service clients of the admin tenant whose client_credentials
 	// tokens act as admins (ADMIN_CLIENT_IDS, comma-separated). Empty: users only.
 	AdminClientIDs []string
+	// AdminProgramSlug and AdminProgramName rename the default admin program on a fresh database
+	// (ADMIN_PROGRAM_SLUG, ADMIN_PROGRAM_NAME). Empty: keep the migration's values.
+	AdminProgramSlug, AdminProgramName string
 }
 
 // Load reads the configuration through getenv. Errors name variables, never values.
 func Load(getenv func(string) string) (Config, error) {
 	c := Config{
-		ListenAddr:     or(getenv("LISTEN_ADDR"), ":8080"),
-		DatabasePath:   getenv("DATABASE_PATH"),
-		PublicBaseURL:  getenv("PUBLIC_BASE_URL"),
-		OIDCIssuer:     getenv("OIDC_ISSUER"),
-		OIDCJWKSURI:    getenv("OIDC_JWKS_URI"),
-		OIDCAudience:   getenv("OIDC_AUDIENCE"),
-		OIDCClientID:   getenv("OIDC_CLIENT_ID"),
-		TermsVersion:   getenv("TERMS_VERSION"),
-		PayoutMinimum:  5000,
-		StripeAccounts: map[string]StripeAccount{},
+		ListenAddr:    or(getenv("LISTEN_ADDR"), ":8080"),
+		DatabasePath:  getenv("DATABASE_PATH"),
+		PublicBaseURL: getenv("PUBLIC_BASE_URL"),
+		OIDCIssuer:    getenv("OIDC_ISSUER"),
+		OIDCJWKSURI:   getenv("OIDC_JWKS_URI"),
+		OIDCAudience:  getenv("OIDC_AUDIENCE"),
+		OIDCClientID:  getenv("OIDC_CLIENT_ID"),
+		TermsVersion:  getenv("TERMS_VERSION"),
+
+		AdminProgramSlug: getenv("ADMIN_PROGRAM_SLUG"),
+		AdminProgramName: getenv("ADMIN_PROGRAM_NAME"),
+		PayoutMinimum:    5000,
+		StripeAccounts:   map[string]StripeAccount{},
 	}
 	for _, id := range strings.Split(getenv("ADMIN_CLIENT_IDS"), ",") {
 		if id = strings.TrimSpace(id); id != "" {

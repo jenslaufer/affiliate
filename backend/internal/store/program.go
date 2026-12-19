@@ -4,13 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"net/url"
 	"strings"
 	"time"
 )
 
-// SeedProgramID is the fixed id of the 'solytics' program created by migration 006, which
+// SeedProgramID is the fixed id of the admin program created by migration 006, which
 // holds all data that existed before multi-program. ConfigureLegacyProgram fills its OIDC
-// and terms columns from the legacy env on start.
+// and terms columns from the legacy env on start; ConfigureAdminProgram renames it.
 const SeedProgramID = "0193e5a0-0000-7000-8000-000000000001"
 
 // Fonts are self-hosted in the web image; a program may only choose from this list, so no
@@ -123,7 +125,7 @@ func hostsJSON(hosts []string) string {
 	return jsonList(norm)
 }
 
-// ConfigureLegacyProgram fills the OIDC and terms columns of the seed 'solytics' program from the
+// ConfigureLegacyProgram fills the OIDC and terms columns of the seed admin program from the
 // legacy single-tenant env, but only the fields it still leaves empty, so a later admin edit stays.
 // It is a no-op when the program is absent (a fresh database created after multi-program).
 func ConfigureLegacyProgram(ctx context.Context, db *sql.DB, issuer, jwksURI, clientID, audience, termsVersion string) error {
@@ -146,5 +148,59 @@ func ConfigureLegacyProgram(ctx context.Context, db *sql.DB, issuer, jwksURI, cl
 		set(&p.OIDCAudience, audience)
 		set(&p.TermsVersion, termsVersion)
 		return UpdateProgram(ctx, tx, p)
+	})
+}
+
+// Values migration 006 gives the seed program. A program that still has all three is pristine.
+const (
+	seedSlug = "solytics"
+	seedName = "Solytics"
+	seedHost = "affiliate.solytics.de"
+)
+
+// AdminHost returns the lowercased hostname (no port) of publicBaseURL, as the program registry matches hosts without port, or "" when it is empty or unparsable.
+func AdminHost(publicBaseURL string) string {
+	u, err := url.Parse(publicBaseURL)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(u.Hostname())
+}
+
+// ConfigureAdminProgram renames the seed admin program from env: each non-empty slug, name and
+// host replaces the migration's value. It changes nothing when all args are empty, when the program
+// is absent, or when it no longer has the migration's slug, name and hosts (an admin edited it, or an
+// earlier start renamed it). An error naming the slug means another program already holds it.
+func ConfigureAdminProgram(ctx context.Context, db *sql.DB, slug, name, host string) error {
+	if slug == "" && name == "" && host == "" {
+		return nil
+	}
+	return InTx(ctx, db, func(tx *sql.Tx) error {
+		p, err := ProgramByID(ctx, tx, SeedProgramID)
+		if err == ErrNotFound {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if p.Slug != seedSlug || p.Name != seedName || len(p.Hosts) != 1 || p.Hosts[0] != seedHost {
+			return nil
+		}
+		if slug != "" {
+			p.Slug = slug
+		}
+		if name != "" {
+			p.Name = name
+		}
+		if host != "" {
+			p.Hosts = []string{host}
+		}
+		if err := UpdateProgram(ctx, tx, p); err != nil {
+			if IsUnique(err) {
+				return fmt.Errorf("admin program slug %q is already taken by another program", slug)
+			}
+			return err
+		}
+		return nil
 	})
 }

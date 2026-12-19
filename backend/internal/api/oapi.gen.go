@@ -453,7 +453,7 @@ type Me struct {
 	// CurrentTermsVersion Terms version an application must accept.
 	CurrentTermsVersion string `json:"current_terms_version"`
 
-	// IsAdmin True only for a token of the admin program `solytics` with role `admin`.
+	// IsAdmin True only for a token of the admin program with role `admin`.
 	IsAdmin bool    `json:"is_admin"`
 	Partner Partner `json:"partner"`
 }

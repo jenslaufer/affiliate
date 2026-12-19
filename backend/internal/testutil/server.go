@@ -65,7 +65,7 @@ type TS struct {
 	Stripe *stripex.Fake
 	// Deps is what the server was built with. Options adjust it before the handler is built.
 	Deps httpapi.Deps
-	// ProgramID is the id of the default test program (the migrated 'solytics' program,
+	// ProgramID is the id of the default test program (the admin program,
 	// reconfigured with the test issuer). Host is its hostname.
 	ProgramID string
 	Host      string
@@ -100,7 +100,7 @@ func NewServer(t *testing.T, opts ...Option) *TS {
 	}
 	ts.val = val
 
-	// Reconfigure the migrated 'solytics' program as the default test program: the test issuer,
+	// Reconfigure the admin program as the default test program: the test issuer,
 	// the test terms and the hosts the default client and named requests reach.
 	ts.ProgramID = store.SeedProgramID
 	ts.Host = DefaultHost
