@@ -132,22 +132,30 @@ test('discovery returns issuer and jwks_uri', async () => {
 
 // --- CLI ---
 
-function tmpEnv(extra = '') {
+// .env holds the container values, .env.agent (next to it) the Launch Kit and agent keys.
+// legacy: put the agent keys into .env, as before the split.
+function tmpEnv(extra = '', { legacy = false, agentExtra = '' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-'))
   const file = path.join(dir, '.env')
-  fs.writeFileSync(file, [
-    '# my comment',
-    'UNRELATED=keep me',
+  const agentLines = [
     `LAUNCH_KIT_URL=${base}`,
     `LAUNCH_KIT_TENANT=${SLUG}`,
     'LAUNCH_KIT_ADMIN_EMAIL=a@x.io',
     'LAUNCH_KIT_ADMIN_PASSWORD=hunter2-pw',
+    agentExtra,
+  ]
+  fs.writeFileSync(file, [
+    '# my comment',
+    'UNRELATED=keep me',
     'PUBLIC_BASE_URL=https://aff.example.com',
     'OIDC_CLIENT_ID=',
+    ...(legacy ? agentLines : []),
     extra,
   ].join('\n') + '\n')
+  if (!legacy) fs.writeFileSync(path.join(dir, '.env.agent'), agentLines.join('\n') + '\n', { mode: 0o600 })
   return file
 }
+const agentFileOf = (file) => path.join(path.dirname(file), '.env.agent')
 
 const run = (file, ...flags) => new Promise((resolve) =>
   execFile(process.execPath, [CLI, 'connect', ...flags, '--env', file], (err, stdout, stderr) =>
@@ -173,8 +181,11 @@ test('connect writes env with mode 600 and keeps unrelated lines', async () => {
   assert.equal(e.VITE_OIDC_ISSUER_URL, `${base}/t/${SLUG}`)
   assert.equal(e.VITE_OIDC_CLIENT_ID, 'id-affiliate-web')
   assert.equal(e.ADMIN_CLIENT_IDS, 'other-id,id-affiliate-agent')
-  assert.equal(e.AFFILIATE_AGENT_CLIENT_ID, 'id-affiliate-agent')
-  assert.equal(e.AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.ok(!Object.keys(e).some((k) => /^(AFFILIATE_AGENT_|LAUNCH_KIT_)/.test(k)), 'agent keys must stay out of .env')
+  const a = parseEnv(agentFileOf(file))
+  assert.equal(a.AFFILIATE_AGENT_CLIENT_ID, 'id-affiliate-agent')
+  assert.equal(a.AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.equal(fs.statSync(agentFileOf(file)).mode & 0o777, 0o600)
   assert.equal((text.match(/^OIDC_CLIENT_ID=/gm) || []).length, 1)
   const web = state.clients.find((c) => c.name === 'affiliate-web')
   assert.deepEqual(web.redirect_uris, ['https://aff.example.com/callback'])
@@ -183,7 +194,42 @@ test('connect writes env with mode 600 and keeps unrelated lines', async () => {
   const agentPost = JSON.parse(state.requests.find((q) => q.method === 'POST' && q.body.includes('affiliate-agent')).body)
   assert.equal(agentPost.can_use_admin_api, false)
   assert.equal(state.clients.find((c) => c.name === 'affiliate-agent').can_use_admin_api, false)
-  assert.match(r.stdout, /blank LAUNCH_KIT_ADMIN_PASSWORD=/)
+  assert.equal(a.LAUNCH_KIT_ADMIN_PASSWORD, '')
+  assert.match(r.stdout, /Blanked LAUNCH_KIT_ADMIN_PASSWORD/)
+})
+
+test('connect blanks the admin password only after success', async () => {
+  state.discoveryFails = true
+  const file = tmpEnv()
+  await run(file)
+  assert.equal(parseEnv(agentFileOf(file)).LAUNCH_KIT_ADMIN_PASSWORD, 'hunter2-pw')
+})
+
+test('--agent-env overrides the agent file path', async () => {
+  const file = tmpEnv()
+  const other = path.join(path.dirname(file), 'custom.agent')
+  fs.renameSync(agentFileOf(file), other)
+  const r = await run(file, '--agent-env', other)
+  assert.equal(r.code, 0, r.stderr)
+  assert.equal(parseEnv(other).AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.ok(!fs.existsSync(agentFileOf(file)))
+})
+
+test('connect moves legacy agent keys from .env to .env.agent without printing values', async () => {
+  state.clients.push({ client_id: 'id-affiliate-agent', name: 'affiliate-agent', redirect_uris: [], public: false })
+  const file = tmpEnv(`AFFILIATE_AGENT_CLIENT_ID=id-affiliate-agent\nAFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`, { legacy: true })
+  const r = await run(file)
+  assert.equal(r.code, 0, r.stderr)
+  assert.match(r.stdout, /moved LAUNCH_KIT_URL, .*AFFILIATE_AGENT_CLIENT_SECRET from /)
+  const e = parseEnv(file)
+  assert.ok(!Object.keys(e).some((k) => /^(AFFILIATE_AGENT_|LAUNCH_KIT_)/.test(k)))
+  assert.equal(e.UNRELATED, 'keep me')
+  const a = parseEnv(agentFileOf(file))
+  assert.equal(a.LAUNCH_KIT_URL, base)
+  assert.equal(a.AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.equal(fs.statSync(agentFileOf(file)).mode & 0o777, 0o600)
+  assert.equal(state.posts, 1, 'only the web client is created: the migrated secret is reused')
+  for (const s of [SECRET, 'hunter2-pw']) assert.ok(!r.stdout.includes(s) && !r.stderr.includes(s), 'leaked')
 })
 
 test('connect adds a changed callback to a reused web client with one PUT', async () => {
@@ -215,7 +261,7 @@ test('connect sends no PUT when the reused web client already has the URIs', asy
 
 test('connect revokes the Launch Kit admin API grant of a reused agent client', async () => {
   state.clients.push({ client_id: 'id-affiliate-agent', name: 'affiliate-agent', redirect_uris: ['x'], public: false, can_use_admin_api: true })
-  const file = tmpEnv(`AFFILIATE_AGENT_CLIENT_ID=id-affiliate-agent\nAFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`)
+  const file = tmpEnv('', { agentExtra: `AFFILIATE_AGENT_CLIENT_ID=id-affiliate-agent\nAFFILIATE_AGENT_CLIENT_SECRET=${SECRET}` })
   const r = await run(file)
   assert.equal(r.code, 0, r.stderr)
   assert.deepEqual(state.puts, [{ id: 'id-affiliate-agent', body: { can_use_admin_api: false } }])
@@ -232,11 +278,15 @@ test('a discovery failure stops connect before any client is created', async () 
 test('connect is idempotent and adds no duplicate admin id', async () => {
   const file = tmpEnv()
   await run(file)
+  const blank = await run(file)
+  assert.equal(blank.code, 1)
+  assert.match(blank.stderr, /LAUNCH_KIT_ADMIN_PASSWORD in .*\.env\.agent/)
+  writeEnv(agentFileOf(file), { LAUNCH_KIT_ADMIN_PASSWORD: 'hunter2-pw' })
   const r = await run(file)
   assert.equal(r.code, 0, r.stderr)
   const e = parseEnv(file)
   assert.equal(e.ADMIN_CLIENT_IDS, 'id-affiliate-agent')
-  assert.equal(e.AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.equal(parseEnv(agentFileOf(file)).AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
   assert.equal(state.posts, 2)
 })
 
@@ -258,11 +308,13 @@ test('--rotate-agent-secret rotates once and writes both keys', async () => {
   const r = await run(file, '--rotate-agent-secret')
   assert.equal(r.code, 0, r.stderr)
   assert.equal(state.rotations, 1)
-  const e = parseEnv(file)
-  assert.equal(e.AFFILIATE_AGENT_CLIENT_ID, 'id-affiliate-agent')
-  assert.equal(e.AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  const a = parseEnv(agentFileOf(file))
+  assert.equal(a.AFFILIATE_AGENT_CLIENT_ID, 'id-affiliate-agent')
+  assert.equal(a.AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
   assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  assert.equal(fs.statSync(agentFileOf(file)).mode & 0o777, 0o600)
   for (const s of [SECRET, ADMIN_TOKEN, 'hunter2-pw']) assert.ok(!r.stdout.includes(s) && !r.stderr.includes(s), `leaked ${s}`)
+  writeEnv(agentFileOf(file), { LAUNCH_KIT_ADMIN_PASSWORD: 'hunter2-pw' })
   const again = await run(file, '--rotate-agent-secret')
   assert.equal(again.code, 0, again.stderr)
   assert.equal(state.rotations, 1)
@@ -284,9 +336,16 @@ test('readEnv strips CR and one pair of surrounding quotes like Compose', () => 
   assert.deepEqual(readEnv(file), { A: 'plain', B: 'dq', C: 'sq', D: '"mixed\'', E: '', F: 'say "hi"' })
 })
 
+test('readEnv strips an unquoted inline comment, keeps # in quotes and without whitespace', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-'))
+  const file = path.join(dir, '.env')
+  fs.writeFileSync(file, 'A=plain # note\nB="has # hash" # note\nC=a#b\nD=\'sq # x\'\nE=   # only comment\nF="x"\n')
+  assert.deepEqual(readEnv(file), { A: 'plain', B: 'has # hash', C: 'a#b', D: 'sq # x', E: '', F: 'x' })
+})
+
 test('readEnv fails on a duplicate key, naming the key, not the value', () => {
-  const file = tmpEnv('LAUNCH_KIT_ADMIN_PASSWORD=dup-secret-pw')
-  assert.throws(() => readEnv(file), (e) => /duplicate key LAUNCH_KIT_ADMIN_PASSWORD/.test(e.message) && !e.message.includes('pw'))
+  const file = tmpEnv('', { agentExtra: 'LAUNCH_KIT_ADMIN_PASSWORD=dup-secret-pw' })
+  assert.throws(() => readEnv(agentFileOf(file)), (e) => /duplicate key LAUNCH_KIT_ADMIN_PASSWORD/.test(e.message) && !e.message.includes('pw'))
 })
 
 test('connect fails on a duplicate key before any request', async () => {

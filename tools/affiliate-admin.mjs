@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Admin client for an affiliate instance. Wrapper names equal OpenAPI operationIds.
-// Usage: node tools/affiliate-admin.mjs <operationId> [--json '<body>'] [--param k=v] [--confirm] --env .env
+// Usage: node tools/affiliate-admin.mjs <operationId> [--json '<body>'] [--param k=v] [--confirm] [--agent-env .env.agent] --env .env
+// PUBLIC_BASE_URL comes from .env, the Launch Kit and agent keys from .env.agent (next to it).
 // It calls PUBLIC_BASE_URL only: admin routes accept the admin token on any host, other programs are
 // selected by a `program` slug. No --base, so injected text cannot send the token elsewhere.
 // Never prints tokens or secrets; errors carry status and the problem's type, title, code and detail (token redacted).
 import fs from 'node:fs'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
-import { serviceToken, readEnv } from './launch-kit.mjs'
+import { serviceToken, readEnv, readAgentEnv, agentEnvPath, isAgentKey } from './launch-kit.mjs'
 
 export const WRAPPERS = [
   'listPrograms', 'createProgram', 'updateProgram', 'createIssuer', 'listIssuers',
@@ -16,7 +17,8 @@ export const WRAPPERS = [
   'reactivatePartner', 'setPartnerRate', 'createPartnerCode', 'createPayoutRun',
   'listPayouts', 'markPayoutPaid', 'exportPayoutsCsv', 'getOverview',
 ]
-export const IRREVERSIBLE = new Set(['approvePartner', 'rejectPartner', 'suspendPartner', 'markPayoutPaid'])
+// updateProgram can change hosts and OIDC settings and lock admins out, so it asks first too.
+export const IRREVERSIBLE = new Set(['approvePartner', 'rejectPartner', 'suspendPartner', 'markPayoutPaid', 'updateProgram'])
 
 // operationId -> [METHOD, path template], read from the spec so wrappers cannot drift.
 function loadOperations() {
@@ -73,24 +75,34 @@ async function main() {
     allowPositionals: true,
     options: {
       env: { type: 'string', default: '.env' }, json: { type: 'string' },
-      param: { type: 'string', multiple: true, default: [] }, confirm: { type: 'boolean', default: false },
+      param: { type: 'string', multiple: true, default: [] }, confirm: { type: 'boolean', default: false }, 'agent-env': { type: 'string' },
     },
   })
   const [op] = positionals
   if (!op) throw new Error('usage: affiliate-admin.mjs <operationId> [--json body] [--param k=v] [--confirm] --env .env')
   const env = readEnv(values.env)
-  const need = ['LAUNCH_KIT_URL', 'LAUNCH_KIT_TENANT', 'AFFILIATE_AGENT_CLIENT_ID', 'AFFILIATE_AGENT_CLIENT_SECRET', 'PUBLIC_BASE_URL']
-  const missing = need.filter((k) => !env[k])
-  if (missing.length) throw new Error(`missing in ${values.env}: ${missing.join(', ')}`)
+  const agentFile = agentEnvPath(values.env, values['agent-env'])
+  const agent = readAgentEnv(agentFile)
+  if (!agent.AFFILIATE_AGENT_CLIENT_ID && Object.keys(env).some(isAgentKey)) {
+    throw new Error(`agent keys found in ${values.env}: run \`node tools/launch-kit.mjs connect --env ${values.env}\` to move them to ${agentFile}`)
+  }
+  const missing = [
+    ...['PUBLIC_BASE_URL'].filter((k) => !env[k]).map((k) => `${k} in ${values.env}`),
+    ...['LAUNCH_KIT_URL', 'LAUNCH_KIT_TENANT', 'AFFILIATE_AGENT_CLIENT_ID', 'AFFILIATE_AGENT_CLIENT_SECRET'].filter((k) => !agent[k]).map((k) => `${k} in ${agentFile}`),
+  ]
+  if (missing.length) throw new Error(`missing: ${missing.join(', ')}`)
   const params = Object.fromEntries(values.param.map((p) => {
     const i = p.indexOf('=')
     if (i < 1) throw new Error(`bad --param ${p}, want k=v`)
     return [p.slice(0, i), p.slice(i + 1)]
   }))
-  const body = values.json === undefined ? undefined : JSON.parse(values.json)
+  let body
+  if (values.json !== undefined) {
+    try { body = JSON.parse(values.json) } catch { throw new Error('invalid --json') } // never echo the input
+  }
   const { token } = await serviceToken({
-    base: env.LAUNCH_KIT_URL, slug: env.LAUNCH_KIT_TENANT,
-    clientId: env.AFFILIATE_AGENT_CLIENT_ID, clientSecret: env.AFFILIATE_AGENT_CLIENT_SECRET,
+    base: agent.LAUNCH_KIT_URL, slug: agent.LAUNCH_KIT_TENANT,
+    clientId: agent.AFFILIATE_AGENT_CLIENT_ID, clientSecret: agent.AFFILIATE_AGENT_CLIENT_SECRET,
   })
   const out = await createAdminClient({ baseUrl: env.PUBLIC_BASE_URL, token }).call(op, { params, body, confirm: values.confirm })
   console.log(typeof out === 'string' ? out : JSON.stringify(out, null, 2))

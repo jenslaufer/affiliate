@@ -4,6 +4,7 @@ dist/
 *.db
 *.db-*
 .env
+.env.agent
 dist-e2e/
 test-results/
 playwright-report/

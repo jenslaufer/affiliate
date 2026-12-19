@@ -59,7 +59,7 @@ test('missing path param fails before any request', async () => {
 
 test('irreversible ops refuse without confirm', async () => {
   const c = createAdminClient({ baseUrl: base, token: TOKEN })
-  for (const op of ['approvePartner', 'rejectPartner', 'suspendPartner', 'markPayoutPaid']) {
+  for (const op of ['approvePartner', 'rejectPartner', 'suspendPartner', 'markPayoutPaid', 'updateProgram']) {
     await assert.rejects(c[op]({ params: { id: 'x' } }), /needs confirm/)
   }
   await assert.rejects(c.createPayoutRun({ body: { period: '2026-11', dry_run: false, program: 'p' } }), /needs confirm/)
@@ -124,9 +124,11 @@ test('every wrapper name is an operationId in api/openapi.yaml', () => {
 test('CLI fetches a service token and calls the op on PUBLIC_BASE_URL', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aff-'))
   const env = path.join(dir, '.env')
-  fs.writeFileSync(env, [
+  const agentEnv = path.join(dir, '.env.agent')
+  fs.writeFileSync(env, `PUBLIC_BASE_URL=${base}\n`)
+  fs.writeFileSync(agentEnv, [
     `LAUNCH_KIT_URL=${base}`, 'LAUNCH_KIT_TENANT=acme', 'AFFILIATE_AGENT_CLIENT_ID=cid',
-    `AFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`, `PUBLIC_BASE_URL=${base}`, '',
+    `AFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`, '',
   ].join('\n'))
   const run = (...args) => new Promise((resolve) =>
     execFile('node', [CLI, ...args, '--env', env], (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })))
@@ -150,10 +152,29 @@ test('CLI fetches a service token and calls the op on PUBLIC_BASE_URL', async ()
   assert.match(other.stderr, /--base/)
   assert.equal(requests.length, n)
 
-  fs.appendFileSync(env, `AFFILIATE_AGENT_CLIENT_SECRET=${SECRET}-dup\n`)
+  fs.appendFileSync(agentEnv, `AFFILIATE_AGENT_CLIENT_SECRET=${SECRET}-dup\n`)
   const dup = await run('listPartners')
   assert.notEqual(dup.code, 0)
   assert.match(dup.stderr, /duplicate key AFFILIATE_AGENT_CLIENT_SECRET/)
   assert.equal(requests.length, n)
-  for (const out of [ok, refused, bad, other, dup]) assert.ok(!(out.stdout + out.stderr).includes(SECRET) && !(out.stdout + out.stderr).includes(TOKEN))
+  fs.writeFileSync(agentEnv, `LAUNCH_KIT_URL=${base}\nLAUNCH_KIT_TENANT=acme\nAFFILIATE_AGENT_CLIENT_ID=cid\nAFFILIATE_AGENT_CLIENT_SECRET=${SECRET}\n`)
+  const badJson = await run('createProduct', '--json', `{"name": "${SECRET}`)
+  assert.notEqual(badJson.code, 0)
+  assert.match(badJson.stderr, /^invalid --json$/m)
+  assert.ok(!badJson.stderr.includes(SECRET))
+  const custom = path.join(dir, 'elsewhere')
+  fs.renameSync(agentEnv, custom)
+  respond = () => [200, 'application/json', '{"ok":true}']
+  const viaFlag = await run('listPartners', '--agent-env', custom)
+  assert.equal(viaFlag.code, 0, viaFlag.stderr)
+
+  // Agent keys only in .env (old layout): one-line hint, no request.
+  fs.writeFileSync(env, `PUBLIC_BASE_URL=${base}\nAFFILIATE_AGENT_CLIENT_ID=cid\nAFFILIATE_AGENT_CLIENT_SECRET=${SECRET}\n`)
+  const m = requests.length
+  const legacy = await run('listPartners')
+  assert.notEqual(legacy.code, 0)
+  assert.match(legacy.stderr, /launch-kit\.mjs connect/)
+  assert.equal(legacy.stderr.trim().split('\n').length, 1)
+  assert.equal(requests.length, m)
+  for (const out of [ok, refused, bad, other, dup, badJson, viaFlag, legacy]) assert.ok(!(out.stdout + out.stderr).includes(SECRET) && !(out.stdout + out.stderr).includes(TOKEN))
 })
