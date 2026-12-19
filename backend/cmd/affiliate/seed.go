@@ -18,7 +18,7 @@ import (
 // seedData is the file format of `affiliate seed`: programs, issuers, and products that name
 // their issuer by key and carry their commission rules. It exists for the e2e tests.
 type seedData struct {
-	// Programs are upserted by slug, so the migrated 'solytics' program can be configured here too.
+	// Programs are upserted by slug, so the admin program can be configured here too.
 	Programs []struct {
 		Slug            string   `json:"slug"`
 		Name            string   `json:"name"`
@@ -45,7 +45,7 @@ type seedData struct {
 		CreditNotePrefix string `json:"credit_note_prefix"`
 	} `json:"issuers"`
 	Products []struct {
-		// Program slug the product belongs to; defaults to 'solytics'.
+		// Program slug the product belongs to; defaults to the admin program (by id, so a renamed slug still works).
 		Program       string   `json:"program"`
 		Issuer        string   `json:"issuer"`
 		Slug          string   `json:"slug"`
@@ -113,7 +113,7 @@ func seedFile(ctx context.Context, db *sql.DB, path string, now time.Time) error
 		return err
 	}
 	defer tx.Rollback()
-	// Programs: upsert by slug so the migrated 'solytics' program can be reconfigured.
+	// Programs: upsert by slug so the admin program can be reconfigured.
 	for _, s := range d.Programs {
 		p := store.Program{Slug: s.Slug, Name: s.Name, Hosts: s.Hosts, OIDCIssuer: s.OIDCIssuer,
 			OIDCJWKSURI: s.OIDCJWKSURI, OIDCClientID: s.OIDCClientID, OIDCAudience: s.OIDCAudience,
@@ -147,9 +147,14 @@ func seedFile(ctx context.Context, db *sql.DB, path string, now time.Time) error
 		if !ok {
 			return fmt.Errorf("product %q: unknown issuer key %q", s.Slug, s.Issuer)
 		}
-		prog, err := store.ProgramBySlug(ctx, tx, or(s.Program, "solytics"))
-		if err != nil {
-			return fmt.Errorf("product %q: program %q: %w", s.Slug, or(s.Program, "solytics"), err)
+		var prog store.Program
+		if s.Program == "" {
+			prog, err = store.ProgramByID(ctx, tx, store.SeedProgramID)
+			if err != nil {
+				return fmt.Errorf("product %q: admin program: %w", s.Slug, err)
+			}
+		} else if prog, err = store.ProgramBySlug(ctx, tx, s.Program); err != nil {
+			return fmt.Errorf("product %q: program %q: %w", s.Slug, s.Program, err)
 		}
 		p := store.Product{ProgramID: prog.ID, Slug: s.Slug, Name: s.Name, IssuerID: issuerID, StripeAccount: s.StripeAccount,
 			AppKey: s.AppKey, PriceIDs: s.PriceIDs, CookieDays: s.CookieDays, HoldDays: s.HoldDays,

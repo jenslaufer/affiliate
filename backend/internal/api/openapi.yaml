@@ -14,7 +14,7 @@ info:
     - Paginated lists take `limit` (default 50, max 200) and an opaque `cursor`, and
       answer `{items, next_cursor}`. `next_cursor` is absent on the last page.
     - Partner routes need a Launch Kit bearer token of the host program's client. Admin
-      routes need a token of the admin program `solytics` (tenant `affiliate`) with the claim
+      routes need a token of the admin program (tenant `affiliate`) with the claim
       `role: admin`, on any host; an admin role from another program's tenant is not an admin.
       Agents call admin routes with a client_credentials token of a service client of that
       tenant listed in `ADMIN_CLIENT_IDS` (aud = sub = its client ID).
@@ -1379,7 +1379,7 @@ components:
       description: >-
         Launch Kit access token (RS256). `/v1/me` takes a token of the host program's client and needs
         an `email` claim (403 `forbidden` otherwise, for example for client_credentials tokens).
-        `/v1/admin` takes only a token of the admin program `solytics` (tenant `affiliate`): a user
+        `/v1/admin` takes only a token of the admin program (tenant `affiliate`): a user
         token with role `admin`, or a client_credentials token (`type: client_credentials`, aud = sub)
         of a service client listed in `ADMIN_CLIENT_IDS`.
 
@@ -1682,7 +1682,7 @@ components:
           $ref: "#/components/schemas/Partner"
         is_admin:
           type: boolean
-          description: True only for a token of the admin program `solytics` with role `admin`.
+          description: True only for a token of the admin program with role `admin`.
         current_terms_version:
           type: string
           description: Terms version an application must accept.

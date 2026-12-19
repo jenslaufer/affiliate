@@ -950,7 +950,7 @@ export interface components {
         };
         Me: {
             partner: components["schemas"]["Partner"];
-            /** @description True only for a token of the admin program `solytics` with role `admin`. */
+            /** @description True only for a token of the admin program with role `admin`. */
             is_admin: boolean;
             /** @description Terms version an application must accept. */
             current_terms_version: string;
