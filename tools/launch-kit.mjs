@@ -82,25 +82,33 @@ export function readEnv(file) {
     const m = line.replace(/\r$/, '').match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
     if (!m) continue
     if (m[1] in env) throw new Error(`duplicate key ${m[1]} in ${file}: keep one line`)
-    const raw = m[2]
-    const quoted = /^(["'])(.*?)\1\s*(#.*)?$/.exec(raw)
-    env[m[1]] = quoted ? quoted[2] : raw.replace(/\s+#.*$/, '')
+    env[m[1]] = parseValue(m[2])
   }
   return env
+}
+
+function parseValue(raw) {
+  const quoted = /^(["'])(.*?)\1\s*(#.*)?$/.exec(raw)
+  return quoted ? quoted[2] : raw.replace(/\s+#.*$/, '')
+}
+
+// The text to write for a value: plain, else quoted, whichever reads back unchanged. Throws naming the key.
+function formatValue(key, v) {
+  for (const c of [v, `"${v}"`, `'${v}'`]) if (parseValue(c) === v && !c.includes('\n')) return c
+  throw new Error(`cannot write ${key}: its value does not survive the env file format`)
 }
 
 // Update the first KEY= line in place, drop later duplicates of written keys, append missing keys,
 // keep everything else. Keys in `remove` are dropped. A missing file is created. The file is mode 600
 // before any secret reaches it.
 export function writeEnv(file, values, { remove = [] } = {}) {
+  const formatted = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, formatValue(k, v)])) // throws before any write
   if (!fs.existsSync(file)) fs.writeFileSync(file, '', { mode: 0o600 })
   const lines = fs.readFileSync(file, 'utf8').split('\n')
   if (lines.at(-1) === '') lines.pop()
   const pending = new Map(Object.entries(values))
   const seen = new Set()
   const out = []
-  // A value that would not read back the same (inline comment, edge whitespace, leading quote) is quoted.
-  const fmt = (v) => (/\s#/.test(v) || /^\s|\s$/.test(v) || /^["']/.test(v) ? `"${v}"` : v)
   for (const line of lines) {
     const key = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=/)?.[1]
     if (key && remove.includes(key)) continue
@@ -108,10 +116,10 @@ export function writeEnv(file, values, { remove = [] } = {}) {
       if (seen.has(key)) continue
       seen.add(key)
       pending.delete(key)
-      out.push(`${key}=${fmt(values[key])}`)
+      out.push(`${key}=${formatted[key]}`)
     } else out.push(line)
   }
-  for (const [k, v] of pending) out.push(`${k}=${fmt(v)}`)
+  for (const [k] of pending) out.push(`${k}=${formatted[k]}`)
   fs.chmodSync(file, 0o600)
   fs.writeFileSync(file, out.join('\n') + '\n', { mode: 0o600 })
 }

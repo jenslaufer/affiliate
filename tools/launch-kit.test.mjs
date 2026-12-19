@@ -281,6 +281,25 @@ test('writeEnv quotes values that would not round-trip', () => {
   assert.match(fs.readFileSync(file, 'utf8'), /^D=plain#ok$/m)
 })
 
+test('writeEnv round-trips an inner quote with a comment marker or throws naming the key only', () => {
+  const file = tmpEnv()
+  const v = 'a" #b'
+  writeEnv(file, { Q: v })
+  assert.equal(readEnv(file).Q, v)
+  const bad = `x" #y' #z`
+  const before = fs.readFileSync(file, 'utf8')
+  assert.throws(() => writeEnv(file, { Q2: bad }), (e) => /Q2/.test(e.message) && !e.message.includes('x"'))
+  assert.equal(fs.readFileSync(file, 'utf8'), before)
+})
+
+test('migration carries a value with an inner quote and a comment marker exactly', async () => {
+  const file = tmpEnv(`AFFILIATE_AGENT_CLIENT_ID=id-affiliate-agent\nAFFILIATE_AGENT_CLIENT_SECRET='a" #b'`, { legacy: true })
+  writeEnv(file, { LAUNCH_KIT_ADMIN_PASSWORD: '' })
+  await run(file)
+  assert.equal(readEnv(agentFileOf(file)).AFFILIATE_AGENT_CLIENT_SECRET, 'a" #b')
+  assert.ok(!('AFFILIATE_AGENT_CLIENT_SECRET' in readEnv(file)))
+})
+
 test('connect adds a changed callback to a reused web client with one PUT', async () => {
   state.clients.push({
     client_id: 'id-affiliate-web', name: 'affiliate-web', public: true, can_use_admin_api: false,
