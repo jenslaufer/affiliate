@@ -57,10 +57,19 @@ func TestLLMSTxtScheme(t *testing.T) {
 		{"localhost:18181", false, "http://localhost:18181/v1/openapi.yaml"},
 		{"127.0.0.1:8080", false, "http://127.0.0.1:8080/v1/openapi.yaml"},
 		{"localhost:18181", true, "https://localhost:18181/v1/openapi.yaml"},
+		{"[::1]:8080", false, "http://[::1]:8080/v1/openapi.yaml"},
+		{"[::1]", false, "http://[::1]/v1/openapi.yaml"},
+		{"", false, "http://localhost/v1/openapi.yaml"},
 		{"partners.example.com:8080", false, "https://partners.example.com:8080/v1/openapi.yaml"},
 	} {
 		if body := getLLMS(t, c.host, c.tls).Body.String(); !strings.Contains(body, c.want) {
 			t.Errorf("host %s tls=%v: body lacks %q", c.host, c.tls, c.want)
 		}
+	}
+}
+
+func TestLLMSTxtLeavesNoPlaceholder(t *testing.T) {
+	if body := getLLMS(t, "a.test", false).Body.String(); strings.Contains(body, "@BASE_URL@") {
+		t.Errorf("placeholder left in body:\n%s", body)
 	}
 }

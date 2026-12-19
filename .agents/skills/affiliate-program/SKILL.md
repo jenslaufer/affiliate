@@ -29,7 +29,9 @@ node tools/affiliate-admin.mjs createProgram --env .env --json '{
 }'
 ```
 
-`font` is `system` or `fredoka`. Edit with `updateProgram --param id=<id> --json '<full body>'` (same fields). A changed terms text needs a new `terms_version`.
+`font` is `system` or `fredoka`. A changed terms text needs a new `terms_version`.
+
+Edit with `updateProgram --param id=<id> --json '<full body>' --confirm` (same fields). It can change hosts and OIDC settings and lock admins out, so **ask the human first**: show which fields change (not secrets), run it only on their yes. The CLI refuses without `--confirm`.
 
 ## 4. Verify
 

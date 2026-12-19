@@ -1,6 +1,8 @@
 package store_test
 
 import (
+	"bytes"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -83,6 +85,42 @@ func TestConfigureAdminProgramSlugConflict(t *testing.T) {
 	err := store.ConfigureAdminProgram(t.Context(), db, "acme", "", "")
 	if err == nil || !strings.Contains(err.Error(), "acme") {
 		t.Fatalf("err = %v, want error naming slug", err)
+	}
+}
+
+func TestConfigureAdminProgramHostConflict(t *testing.T) {
+	db := testutil.NewDB(t)
+	other := store.Program{Slug: "acme", Name: "Other", Hosts: []string{"o.test"}, Font: "system"}
+	if err := store.InsertProgram(t.Context(), db, &other, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	err := store.ConfigureAdminProgram(t.Context(), db, "", "", "O.test")
+	if err == nil || !strings.Contains(err.Error(), "o.test") {
+		t.Fatalf("err = %v, want error naming host", err)
+	}
+	wantSeed(t, seedProgram(t, db), "solytics", "Solytics", "affiliate.solytics.de")
+}
+
+func TestConfigureAdminProgramLogsIgnoredEnv(t *testing.T) {
+	var buf bytes.Buffer
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(old) })
+	db := testutil.NewDB(t)
+	p := seedProgram(t, db)
+	p.Hosts = []string{"x.test"}
+	if err := store.UpdateProgram(t.Context(), db, p); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ConfigureAdminProgram(t.Context(), db, "acme", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := buf.String(); strings.Count(got, "ignored") != 1 || !strings.Contains(got, "level=INFO") || !strings.Contains(got, "fields=slug") || strings.Contains(got, "acme") {
+		t.Fatalf("log = %q, want one INFO line", got)
+	}
+	buf.Reset()
+	if err := store.ConfigureAdminProgram(t.Context(), db, "", "", "x.test"); err != nil || buf.Len() != 0 {
+		t.Fatalf("matching env: err=%v log=%q, want silence", err, buf.String())
 	}
 }
 

@@ -16,10 +16,10 @@ It is built to be run by agents as much as by people. Every admin action is an A
 Clone the repo, open it in your coding agent and paste this prompt:
 
 ```text
-Set up this affiliate service for production on this server. Use the affiliate-setup skill in .agents/skills (or follow its steps if you cannot load skills). Ask me for the Launch Kit URL, tenant, admin email and domain; I type the password into .env myself. Never print secrets.
+Set up this affiliate service for production on this server. Use the affiliate-setup skill in .agents/skills (or follow its steps if you cannot load skills). Ask me for the Launch Kit URL, tenant, admin email and domain; I type the password into .env.agent myself. Never print secrets.
 ```
 
-The skills in `.agents/skills/` (Claude Code reads them via the `.claude/skills` symlink) then cover the rest: `affiliate-program`, `affiliate-product`, `affiliate-partners`, `affiliate-payout`. They call the tools in `tools/`. Irreversible steps (approve, reject, suspend, payout run, mark paid) ask you first. See [AGENTS.md](AGENTS.md).
+The skills in `.agents/skills/` (Claude Code reads them via the `.claude/skills` symlink) then cover the rest: `affiliate-program`, `affiliate-product`, `affiliate-partners`, `affiliate-payout`. They call the tools in `tools/`. Irreversible steps (approve, reject, suspend, payout run, mark paid, program edits) ask you first. The Launch Kit login and the agent client secret live in `.env.agent` (mode 600, git-ignored, from `.env.agent.example`), which Compose never loads, so they stay out of the API container. See [AGENTS.md](AGENTS.md).
 
 ## Quickstart
 
@@ -30,6 +30,8 @@ docker compose up -d --build
 curl localhost:8080/healthz   # API
 # then browse to http://localhost:3000 (SPA; it reaches the API through /v1)
 ```
+
+For a local run set `PUBLIC_BASE_URL=http://localhost:3000` in `.env`. Otherwise the placeholder host of `.env.example` becomes the admin program's host and the SPA answers 404.
 
 Every `/v1` request resolves to a program by its `Host` header. A fresh database contains one default admin program (slug `solytics`), bound to the upstream host `affiliate.solytics.de`. Name it for your deployment before the first start: set `PUBLIC_BASE_URL` (its host becomes the program's host), `ADMIN_PROGRAM_SLUG` and `ADMIN_PROGRAM_NAME` in `.env`, then start (or restart) the API. The rename applies once, while the program still has its original values.
 
@@ -101,7 +103,7 @@ One instance runs several fully separate programs. A **program is the tenant**: 
 - **Branding.** A program sets `primary_color`, `background_color`, `text_color` (`#RRGGBB`) and a `font`. The SPA applies them as role tokens via CSSOM (`src/program.js`), so the CSP `style-src 'self'` holds. Fonts come only from the fixed, self-hosted list in `frontend/public/fonts` (`system` and `fredoka`; Fredoka is OFL, see `public/fonts/OFL.txt`); no external font URL is loaded.
 - **Admin.** One admin (role `admin` in the `affiliate` Launch Kit tenant) manages every program. `/v1/admin` verifies tokens against the admin program's client on any host; an admin role in another program's tenant counts for nothing (401 on `/v1/admin`, `is_admin: false`). Agents and scripts use a Launch Kit service client of the `affiliate` tenant instead of a user login: its client_credentials token is an admin when its client ID is in `ADMIN_CLIENT_IDS` (never on `/v1/me`, which needs an email). The admin SPA has a program switcher that scopes the partner, product and payout lists, and a **Programs** view to create and edit programs (`GET/POST /v1/admin/programs`, `PUT /v1/admin/programs/{id}`).
 - **Add a program and host.** Create it in the admin Programs view (or `POST /v1/admin/programs`) with a `slug`, one or more `hosts`, the program's Launch Kit OIDC client (`oidc_issuer`, `oidc_jwks_uri` — both https — `oidc_client_id`, `oidc_audience`), `terms_version`, and branding. Point the new host's DNS and the reverse proxy at this instance. A host belongs to exactly one program; a reused host is rejected (`409 host_taken`).
-- **Default program.** Migration `006_programs.sql` creates the admin program (slug `solytics`) on host `affiliate.solytics.de` and moves pre-existing data into it. `serve` fills its empty OIDC and terms fields from the `OIDC_*` and `TERMS_VERSION` env (`ConfigureLegacyProgram`). It is the admin program. On start, `ConfigureAdminProgram` renames it from `ADMIN_PROGRAM_SLUG`, `ADMIN_PROGRAM_NAME` and the host of `PUBLIC_BASE_URL`, but only while its slug, name and hosts are still the migration's values (`solytics`, `Solytics`, `affiliate.solytics.de`). Once an admin edited it, or an earlier start renamed it, env no longer changes it. A slug that another program holds stops the start with an error. Empty variables change nothing.
+- **Default program.** Migration `006_programs.sql` creates the admin program (slug `solytics`) on host `affiliate.solytics.de` and moves pre-existing data into it. `serve` fills its empty OIDC and terms fields from the `OIDC_*` and `TERMS_VERSION` env (`ConfigureLegacyProgram`). It is the admin program. On start, `ConfigureAdminProgram` renames it from `ADMIN_PROGRAM_SLUG`, `ADMIN_PROGRAM_NAME` and the host of `PUBLIC_BASE_URL`, but only while its slug, name and hosts are still the migration's values (`solytics`, `Solytics`, `affiliate.solytics.de`). Once an admin edited it, or an earlier start renamed it, env no longer changes it (serve logs one INFO line when the env values differ). A slug or host that another program holds stops the start with an error. Empty variables change nothing.
 
 ## Environment variables
 

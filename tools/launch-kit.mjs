@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Launch Kit tenant client: wires an affiliate install to a Launch Kit (OIDC) tenant.
 // Usage: node tools/launch-kit.mjs connect --env .env
-// Never prints tokens, secrets or passwords. Secrets go only into the env file (mode 600).
+// Never prints tokens, secrets or passwords. Container values go into .env, agent secrets into .env.agent
+// (both mode 600). Compose loads .env only, so the agent secrets never reach the API container.
 import fs from 'node:fs'
+import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 
@@ -65,7 +67,14 @@ export async function discovery({ base, slug }) {
   return { issuer: r.issuer, jwks_uri: r.jwks_uri }
 }
 
-// Values as Docker Compose reads them: a trailing CR and one pair of surrounding quotes are stripped.
+// Agent keys live in .env.agent (next to .env unless overridden), which Compose never loads.
+export const isAgentKey = (k) => /^(LAUNCH_KIT_|AFFILIATE_AGENT_)/.test(k)
+export const agentEnvPath = (envFile, override) => override ?? path.join(path.dirname(envFile), '.env.agent')
+export const readAgentEnv = (file) => (fs.existsSync(file) ? readEnv(file) : {})
+
+// Values as Docker Compose reads them: a trailing CR is stripped. A quoted value ends at its closing
+// quote (a trailing ` #...` comment after it is dropped); an unquoted value loses a ` #...` inline
+// comment, but `#` inside quotes or without preceding whitespace stays.
 // A duplicate key throws (naming the key, never its value): Compose and these tools would disagree.
 export function readEnv(file) {
   const env = {}
@@ -73,14 +82,28 @@ export function readEnv(file) {
     const m = line.replace(/\r$/, '').match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
     if (!m) continue
     if (m[1] in env) throw new Error(`duplicate key ${m[1]} in ${file}: keep one line`)
-    env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, '$2')
+    env[m[1]] = parseValue(m[2])
   }
   return env
 }
 
+function parseValue(raw) {
+  const quoted = /^(["'])(.*?)\1\s*(#.*)?$/.exec(raw)
+  return quoted ? quoted[2] : raw.replace(/\s+#.*$/, '')
+}
+
+// The text to write for a value: plain, else quoted, whichever reads back unchanged. Throws naming the key.
+function formatValue(key, v) {
+  for (const c of [v, `"${v}"`, `'${v}'`]) if (parseValue(c) === v && !c.includes('\n')) return c
+  throw new Error(`cannot write ${key}: its value does not survive the env file format`)
+}
+
 // Update the first KEY= line in place, drop later duplicates of written keys, append missing keys,
-// keep everything else. The file is mode 600 before any secret reaches it.
-export function writeEnv(file, values) {
+// keep everything else. Keys in `remove` are dropped. A missing file is created. The file is mode 600
+// before any secret reaches it.
+export function writeEnv(file, values, { remove = [] } = {}) {
+  const formatted = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, formatValue(k, v)])) // throws before any write
+  if (!fs.existsSync(file)) fs.writeFileSync(file, '', { mode: 0o600 })
   const lines = fs.readFileSync(file, 'utf8').split('\n')
   if (lines.at(-1) === '') lines.pop()
   const pending = new Map(Object.entries(values))
@@ -88,48 +111,83 @@ export function writeEnv(file, values) {
   const out = []
   for (const line of lines) {
     const key = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=/)?.[1]
+    if (key && remove.includes(key)) continue
     if (key && key in values) {
       if (seen.has(key)) continue
       seen.add(key)
       pending.delete(key)
-      out.push(`${key}=${values[key]}`)
+      out.push(`${key}=${formatted[key]}`)
     } else out.push(line)
   }
-  for (const [k, v] of pending) out.push(`${k}=${v}`)
+  for (const [k] of pending) out.push(`${k}=${formatted[k]}`)
   fs.chmodSync(file, 0o600)
   fs.writeFileSync(file, out.join('\n') + '\n', { mode: 0o600 })
 }
 
-async function connect(file, { rotate = false } = {}) {
+async function connect(file, agentFile, { rotate = false } = {}) {
   const env = readEnv(file)
-  const need = ['LAUNCH_KIT_URL', 'LAUNCH_KIT_TENANT', 'LAUNCH_KIT_ADMIN_EMAIL', 'LAUNCH_KIT_ADMIN_PASSWORD', 'PUBLIC_BASE_URL']
-  const missing = need.filter((k) => !env[k])
-  if (missing.length) throw new Error(`missing in ${file}: ${missing.join(', ')}`)
-  const base = env.LAUNCH_KIT_URL
-  const slug = env.LAUNCH_KIT_TENANT
+  const agentEnv = readAgentEnv(agentFile)
+
+  // Migration: agent keys that an older setup left in .env move to .env.agent (values never printed).
+  // An empty value in .env.agent (copied from the example) counts as absent. A key leaves .env only
+  // when its value is safe in .env.agent: the agent file is written first, so a failure loses nothing.
+  const stray = Object.keys(env).filter(isAgentKey)
+  if (stray.length) {
+    const carry = {}
+    const drop = []
+    const conflicts = []
+    for (const k of stray) {
+      if (!env[k] || agentEnv[k] === env[k]) drop.push(k)
+      else if (!agentEnv[k]) { carry[k] = env[k]; drop.push(k) }
+      else conflicts.push(k)
+    }
+    if (Object.keys(carry).length) writeEnv(agentFile, carry)
+    if (drop.length) writeEnv(file, {}, { remove: drop })
+    Object.assign(agentEnv, carry)
+    if (Object.keys(carry).length) console.log(`moved ${Object.keys(carry).join(', ')} from ${file} to ${agentFile}`)
+    for (const k of conflicts) console.log(`${k} differs in ${file} and ${agentFile}: kept both, remove the stale one`)
+    if (!agentEnv.LAUNCH_KIT_ADMIN_PASSWORD && agentEnv.AFFILIATE_AGENT_CLIENT_ID && agentEnv.AFFILIATE_AGENT_CLIENT_SECRET) {
+      console.log('migrated; nothing else to do (type LAUNCH_KIT_ADMIN_PASSWORD into the agent file to rerun connect)')
+      return
+    }
+  }
+
+  const need = [
+    ...['LAUNCH_KIT_URL', 'LAUNCH_KIT_TENANT', 'LAUNCH_KIT_ADMIN_EMAIL', 'LAUNCH_KIT_ADMIN_PASSWORD'].filter((k) => !agentEnv[k]).map((k) => [k, agentFile]),
+    ...['PUBLIC_BASE_URL'].filter((k) => !env[k]).map((k) => [k, file]),
+  ]
+  if (need.length) throw new Error(`missing: ${need.map(([k, f]) => `${k} in ${f}`).join(', ')}`)
+  const base = agentEnv.LAUNCH_KIT_URL
+  const slug = agentEnv.LAUNCH_KIT_TENANT
   const origin = env.PUBLIC_BASE_URL.replace(/\/$/, '')
   const callback = `${origin}/callback`
 
   // Discovery first: a failure after creating the agent client would lose its one-time secret.
   const { issuer, jwks_uri } = await discovery({ base, slug })
-  const { token } = await adminLogin({ base, slug, email: env.LAUNCH_KIT_ADMIN_EMAIL, password: env.LAUNCH_KIT_ADMIN_PASSWORD })
+  const { token } = await adminLogin({ base, slug, email: agentEnv.LAUNCH_KIT_ADMIN_EMAIL, password: agentEnv.LAUNCH_KIT_ADMIN_PASSWORD })
   const web = await ensureClient({ base, slug, token, name: 'affiliate-web', redirectUris: [callback], postLogoutUris: [`${origin}/`], isPublic: true, syncUris: true })
   // affiliate needs only client_credentials (aud == sub, listed in ADMIN_CLIENT_IDS), never Launch Kit's admin API.
   const agent = await ensureClient({ base, slug, token, name: 'affiliate-agent', redirectUris: [callback], isPublic: false })
 
-  // A reused confidential client shows its secret never again: keep the one already in the env.
-  let agentSecret = agent.clientSecret ?? (env.AFFILIATE_AGENT_CLIENT_ID === agent.clientId ? env.AFFILIATE_AGENT_CLIENT_SECRET : '')
+  // A reused confidential client shows its secret never again: keep the one already in .env.agent.
+  let agentSecret = agent.clientSecret ?? (agentEnv.AFFILIATE_AGENT_CLIENT_ID === agent.clientId ? agentEnv.AFFILIATE_AGENT_CLIENT_SECRET : '')
   if (!agentSecret && rotate) {
     const r = await call('POST', authUrl(base, slug, `/admin/clients/${encodeURIComponent(agent.clientId)}/secret`), { token })
     agentSecret = r.client_secret
   }
   if (!agentSecret) {
-    throw new Error(`client affiliate-agent (${agent.clientId}) exists but its secret is not in ${file}. Rerun with --rotate-agent-secret to issue a new one. Rotation invalidates the old secret: anything else using it stops working.`)
+    throw new Error(`client affiliate-agent (${agent.clientId}) exists but its secret is not in ${agentFile}. Rerun with --rotate-agent-secret to issue a new one. Rotation invalidates the old secret: anything else using it stops working.`)
   }
 
   const adminIds = (env.ADMIN_CLIENT_IDS || '').split(',').map((s) => s.trim()).filter(Boolean)
   if (!adminIds.includes(agent.clientId)) adminIds.push(agent.clientId)
 
+  // The agent secret goes first: it is the one value that cannot be fetched again.
+  writeEnv(agentFile, {
+    AFFILIATE_AGENT_CLIENT_ID: agent.clientId,
+    AFFILIATE_AGENT_CLIENT_SECRET: agentSecret,
+    LAUNCH_KIT_ADMIN_PASSWORD: '',
+  })
   writeEnv(file, {
     OIDC_ISSUER: issuer,
     OIDC_JWKS_URI: jwks_uri,
@@ -139,21 +197,19 @@ async function connect(file, { rotate = false } = {}) {
     VITE_OIDC_ISSUER_URL: issuer,
     VITE_OIDC_CLIENT_ID: web.clientId,
     ADMIN_CLIENT_IDS: adminIds.join(','),
-    AFFILIATE_AGENT_CLIENT_ID: agent.clientId,
-    AFFILIATE_AGENT_CLIENT_SECRET: agentSecret,
   })
   const status = (c) => (c.created ? 'created' : c.updated.length ? `reused, updated ${c.updated.join(', ')}` : 'reused')
   console.log(`affiliate-web   ${web.clientId} (${status(web)})`)
   console.log(`affiliate-agent ${agent.clientId} (${status(agent)})`)
-  console.log(`wrote ${file}`)
-  console.log('Now blank LAUNCH_KIT_ADMIN_PASSWORD= in the env file; a rerun asks for it again.')
+  console.log(`wrote ${file} and ${agentFile}`)
+  console.log(`Blanked LAUNCH_KIT_ADMIN_PASSWORD in ${agentFile}; a rerun asks for it again.`)
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    const { positionals, values } = parseArgs({ allowPositionals: true, options: { env: { type: 'string', default: '.env' }, 'rotate-agent-secret': { type: 'boolean', default: false } } })
-    if (positionals[0] !== 'connect') throw new Error('usage: launch-kit.mjs connect [--rotate-agent-secret] --env .env')
-    await connect(values.env, { rotate: values['rotate-agent-secret'] })
+    const { positionals, values } = parseArgs({ allowPositionals: true, options: { env: { type: 'string', default: '.env' }, 'agent-env': { type: 'string' }, 'rotate-agent-secret': { type: 'boolean', default: false } } })
+    if (positionals[0] !== 'connect') throw new Error('usage: launch-kit.mjs connect [--rotate-agent-secret] [--agent-env .env.agent] --env .env')
+    await connect(values.env, agentEnvPath(values.env, values['agent-env']), { rotate: values['rotate-agent-secret'] })
   } catch (e) {
     console.error(e.message)
     process.exit(1)
