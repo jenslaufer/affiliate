@@ -40,17 +40,38 @@ Then sign in with an account that has `role: admin`, and create issuers, product
 
 ## Architecture
 
+```mermaid
+flowchart TB
+    subgraph product["Your product"]
+        site["Product site<br/>snippet s.js"]
+        app["Product app"]
+    end
+
+    users["Partners and admins<br/>browser"]
+    agent["AI agent or script<br/>service client"]
+
+    subgraph affiliate["affiliate"]
+        web["Web SPA<br/>nginx"]
+        api["API<br/>Go, one binary"]
+        db[("SQLite<br/>append-only ledger")]
+    end
+
+    stripe["Stripe"]
+    lk["Launch Kit<br/>OIDC tenant"]
+
+    site -- "click ?via=ref" --> api
+    app -- "Checkout with aff_ref<br/>or promotion code" --> stripe
+    stripe -- "webhooks" --> api
+    users --> web
+    web -- "Bearer JWT" --> api
+    agent -- "admin API<br/>client_credentials JWT" --> api
+    api --> db
+    users -. "sign in" .-> lk
+    agent -. "token" .-> lk
+    api -. "verify JWKS" .-> lk
 ```
-product site ── <script src=".../s.js" data-product=".."> ──► POST /v1/clicks
-     │ cookie aff_ref (first-party, product domain)
-product app ── Stripe Checkout (metadata.app, metadata.aff_ref, promotion codes)
-seller ── manual Stripe invoice (metadata.app, metadata.aff_partner)
-                    │
-Stripe ── webhook ──► POST /v1/webhooks/stripe/{account} ──► SQLite ledger
-                                                               ▲
-SPA / scripts ── Bearer JWT ──► /v1/me/*, /v1/admin/* ─────────┘
-           └── login ──► Launch Kit tenant "affiliate" (OIDC, JWKS)
-```
+
+The partner's reference travels from the link click (first-party cookie `aff_ref` on the product domain) into Stripe Checkout metadata, or comes from a promotion code or a manual invoice (`metadata.aff_partner`). Stripe's webhooks tell the API what was paid, refunded or disputed, and the API books it into the ledger.
 
 - Go backend, `net/http`, SQLite (WAL). One binary: `serve`, `migrate`, `healthcheck`, `reconcile`.
 - One instance runs several fully separate programs (tenants); see [Programs](#programs-tenants). Every request resolves to a program by its `Host` header.
