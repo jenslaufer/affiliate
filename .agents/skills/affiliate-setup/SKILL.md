@@ -40,7 +40,7 @@ node tools/launch-kit.mjs connect --env .env
 
 It creates the clients `affiliate-web` and `affiliate-agent` and writes the `OIDC_*`, `VITE_OIDC_*`, `OIDC_ISSUER_ORIGIN`, `ADMIN_CLIENT_IDS` and `AFFILIATE_AGENT_*` values into `.env`.
 
-- Exit 1 with a rotate hint: the agent client exists but its secret is not stored. Ask the human to rotate it in Launch Kit, then rerun.
+- Exit 1, "secret is not in .env": the agent client exists but its secret is not stored. Rotation invalidates the old secret for anything else that uses it. Ask the human first. On their yes, rerun `node tools/launch-kit.mjs connect --rotate-agent-secret --env .env`. It writes the new secret and client ID into `.env` without printing them.
 - Check: `grep -c '^OIDC_AUDIENCE=.' .env` prints `1`.
 
 ## 5. Name the admin program
@@ -51,7 +51,7 @@ The rename applies once, on a fresh database.
 
 ## 6. Start
 
-Production behind Caddy (`TRUSTED_PROXIES`: `docker network inspect <proxy-network> -f '{{(index .IPAM.Config 0).Subnet}}'`): set `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` (append `:docker-compose.override.yml` if you made an override) and `TRUSTED_PROXIES` in `.env`, run `mkdir -p data && chown 10001:10001 data`, and add the site block from `deploy/Caddyfile.snippet`. Details: README, Deployment.
+Production behind Caddy (`TRUSTED_PROXIES`: `docker network inspect <proxy-network> -f '{{(index .IPAM.Config 0).Subnet}}'`): set `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` (append `:docker-compose.override.yml` if you made an override) and `TRUSTED_PROXIES` in `.env`, run `mkdir -p data && sudo chown 10001:10001 data` (needs root), and add the site block from `deploy/Caddyfile.snippet`. Details: README, Deployment.
 
 ```sh
 docker compose up -d --build
@@ -70,7 +70,7 @@ All three must print 200. `/v1/program` answers 404 when the host matches no pro
 
 Production: ask the human for the Stripe account name (e.g. `acme`), a restricted API key and a webhook signing secret. Follow `docs/integration.md` section 5: the human (or you, with their key) creates the endpoint `<PUBLIC_BASE_URL>/v1/webhooks/stripe/<name>` with the pinned `api_version`.
 
-Local test mode: the service needs a configured Stripe account before `createProduct` works (422 `unknown_stripe_account`). Use fakes: `STRIPE_ACCOUNTS=acme`, `STRIPE_ACME_WEBHOOK_SECRET=whsec_fake`, `STRIPE_ACME_API_KEY=rk_test_fake`. The service starts; no webhook arrives.
+Local test mode: the service needs a configured Stripe account before `createProduct` works (422 `unknown_stripe_account`). Set the fakes before step 6, or run `docker compose up -d` again. `.env.example` lacks the two `STRIPE_ACME_*` lines: append them. Use fakes: `STRIPE_ACCOUNTS=acme`, `STRIPE_ACME_WEBHOOK_SECRET=whsec_fake`, `STRIPE_ACME_API_KEY=rk_test_fake`. The service starts; no webhook arrives.
 
 Production: write into `.env`: `STRIPE_ACCOUNTS=<name>`, `STRIPE_<NAME>_WEBHOOK_SECRET`, `STRIPE_<NAME>_API_KEY` (name in upper case). Then:
 

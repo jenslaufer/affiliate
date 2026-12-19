@@ -5,7 +5,7 @@ description: Run the monthly affiliate payout - preview, create payouts, export 
 
 # Monthly payout
 
-`program` is a slug from `listPrograms` (the admin program's slug is `ADMIN_PROGRAM_SLUG`). An unknown slug returns 404 `not_found`. Run after the month ends, once holding periods have passed. Run only for a closed period. Do each program separately.
+`program` is a slug from `listPrograms` (the examples use `acme`: use your own) (the admin program's slug is `ADMIN_PROGRAM_SLUG`). An unknown slug returns 404 `not_found`. Run after the month ends, once holding periods have passed. Run only for a closed period. Do each program separately.
 
 ## 1. Preview
 
@@ -28,10 +28,10 @@ It books matured entries and assigns credit-note numbers. A rerun creates nothin
 ## 3. Export
 
 ```sh
-node tools/affiliate-admin.mjs exportPayoutsCsv --env .env --param period=2026-11 --param program=acme > payouts-2026-11.csv
+node tools/affiliate-admin.mjs exportPayoutsCsv --env .env --param period=2026-11 --param program=acme > /tmp/payouts-2026-11.csv
 ```
 
-The CSV holds unpaid payouts only. It contains IBANs: keep it private, never commit it, never print it. The human pays each row by SEPA transfer from the issuer's bank account. You do not move money.
+The CSV holds unpaid payouts only. It contains IBANs: it goes to a file outside the repo. Never print it, never commit it, delete it after the transfers. The human pays each row by SEPA transfer from the issuer's bank account. You do not move money.
 
 ## 4. Mark paid (irreversible)
 
@@ -45,7 +45,6 @@ node tools/affiliate-admin.mjs markPayoutPaid --env .env --param id=<payout id> 
 
 ```sh
 node tools/affiliate-admin.mjs listPayouts --env .env --param period=2026-11 --param program=acme
-node tools/affiliate-admin.mjs exportPayoutsCsv --env .env --param period=2026-11 --param program=acme
 ```
 
-Paid payouts show `paid_at`. The second call lists none of them.
+Every paid payout shows `paid_at`.

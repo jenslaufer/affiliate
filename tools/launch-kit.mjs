@@ -81,7 +81,7 @@ export function writeEnv(file, values) {
   fs.writeFileSync(file, out.join('\n') + '\n', { mode: 0o600 })
 }
 
-async function connect(file) {
+async function connect(file, { rotate = false } = {}) {
   const env = readEnv(file)
   const need = ['LAUNCH_KIT_URL', 'LAUNCH_KIT_TENANT', 'LAUNCH_KIT_ADMIN_EMAIL', 'LAUNCH_KIT_ADMIN_PASSWORD', 'PUBLIC_BASE_URL']
   const missing = need.filter((k) => !env[k])
@@ -95,9 +95,13 @@ async function connect(file) {
   const agent = await ensureClient({ base, slug, token, name: 'affiliate-agent', redirectUris: [callback], isPublic: false, canUseAdminApi: true })
 
   // A reused confidential client shows its secret never again: keep the one already in the env.
-  const agentSecret = agent.clientSecret ?? (env.AFFILIATE_AGENT_CLIENT_ID === agent.clientId ? env.AFFILIATE_AGENT_CLIENT_SECRET : '')
+  let agentSecret = agent.clientSecret ?? (env.AFFILIATE_AGENT_CLIENT_ID === agent.clientId ? env.AFFILIATE_AGENT_CLIENT_SECRET : '')
+  if (!agentSecret && rotate) {
+    const r = await call('POST', authUrl(base, slug, `/admin/clients/${encodeURIComponent(agent.clientId)}/secret`), { token })
+    agentSecret = r.client_secret
+  }
   if (!agentSecret) {
-    throw new Error(`client affiliate-agent (${agent.clientId}) exists but its secret is not in ${file}. Rotate the secret in Launch Kit and set AFFILIATE_AGENT_CLIENT_SECRET.`)
+    throw new Error(`client affiliate-agent (${agent.clientId}) exists but its secret is not in ${file}. Rerun with --rotate-agent-secret to issue a new one. Rotation invalidates the old secret: anything else using it stops working.`)
   }
 
   const { issuer, jwks_uri } = await discovery({ base, slug })
@@ -123,9 +127,9 @@ async function connect(file) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    const { positionals, values } = parseArgs({ allowPositionals: true, options: { env: { type: 'string', default: '.env' } } })
-    if (positionals[0] !== 'connect') throw new Error('usage: launch-kit.mjs connect --env .env')
-    await connect(values.env)
+    const { positionals, values } = parseArgs({ allowPositionals: true, options: { env: { type: 'string', default: '.env' }, 'rotate-agent-secret': { type: 'boolean', default: false } } })
+    if (positionals[0] !== 'connect') throw new Error('usage: launch-kit.mjs connect [--rotate-agent-secret] --env .env')
+    await connect(values.env, { rotate: values['rotate-agent-secret'] })
   } catch (e) {
     console.error(e.message)
     process.exit(1)

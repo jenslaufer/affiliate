@@ -58,6 +58,9 @@ before(async () => {
       state.clients.push(c)
       return send(201, b.public ? c : { ...c, client_secret: SECRET })
     }
+    if (req.method === 'POST' && url.startsWith(`${P}/admin/clients/`) && url.endsWith('/secret')) {
+      return send(200, { client_id: decodeURIComponent(url.split('/').at(-2)), client_secret: SECRET })
+    }
     send(404, {})
   })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
@@ -135,8 +138,8 @@ function tmpEnv(extra = '') {
   return file
 }
 
-const run = (file) => new Promise((resolve) =>
-  execFile(process.execPath, [CLI, 'connect', '--env', file], (err, stdout, stderr) =>
+const run = (file, ...flags) => new Promise((resolve) =>
+  execFile(process.execPath, [CLI, 'connect', ...flags, '--env', file], (err, stdout, stderr) =>
     resolve({ code: err ? err.code : 0, stdout, stderr })))
 
 const parseEnv = (file) => Object.fromEntries(
@@ -185,8 +188,26 @@ test('connect reports a reused confidential client without secret', async () => 
   const r = await run(file)
   assert.equal(r.code, 1)
   assert.match(r.stderr, /affiliate-agent/)
-  assert.match(r.stderr, /rotate/i)
+  assert.match(r.stderr, /--rotate-agent-secret/)
+  assert.match(r.stderr, /invalidates/)
   assert.equal(state.rotations, 0)
+})
+
+test('--rotate-agent-secret rotates once and writes both keys', async () => {
+  state.clients.push({ client_id: 'id-affiliate-agent', name: 'affiliate-agent', redirect_uris: [], public: false })
+  const file = tmpEnv()
+  fs.chmodSync(file, 0o644)
+  const r = await run(file, '--rotate-agent-secret')
+  assert.equal(r.code, 0, r.stderr)
+  assert.equal(state.rotations, 1)
+  const e = parseEnv(file)
+  assert.equal(e.AFFILIATE_AGENT_CLIENT_ID, 'id-affiliate-agent')
+  assert.equal(e.AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
+  for (const s of [SECRET, ADMIN_TOKEN, 'hunter2-pw']) assert.ok(!r.stdout.includes(s) && !r.stderr.includes(s), `leaked ${s}`)
+  const again = await run(file, '--rotate-agent-secret')
+  assert.equal(again.code, 0, again.stderr)
+  assert.equal(state.rotations, 1)
 })
 
 test('no secret in stdout', async () => {
