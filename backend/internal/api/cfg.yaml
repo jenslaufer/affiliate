@@ -8,6 +8,7 @@ output-options:
   # Served by hand routes (raw body or non-JSON response), mounted via httpapi.Handler's extra map.
   exclude-operation-ids:
     - getHealth
+    - getLLMSTxt
     - getOpenAPISpec
     - getSnippet
     - preflightClick

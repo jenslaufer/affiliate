@@ -21,6 +21,7 @@ var extraHandlers = map[string]http.Handler{
 	"GET /healthz":                       okHandler(),
 	"GET /v1/openapi.yaml":               okHandler(),
 	"GET /s.js":                          okHandler(),
+	"GET /llms.txt":                      okHandler(),
 	"POST /v1/webhooks/stripe/{account}": okHandler(),
 }
 

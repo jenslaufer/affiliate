@@ -25,6 +25,7 @@ func HandRoutes(d Deps) map[string]http.Handler {
 			w.Header().Set("Cache-Control", "public, max-age=3600")
 			_, _ = w.Write(snippet.JS)
 		}),
+		"GET /llms.txt": http.HandlerFunc(llmsHandler),
 		"GET /v1/openapi.yaml": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/yaml")
 			_, _ = w.Write(api.SpecYAML)

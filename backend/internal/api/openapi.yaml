@@ -48,6 +48,22 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
 
+  /llms.txt:
+    get:
+      operationId: getLLMSTxt
+      summary: Agent entry point (llms.txt)
+      tags: [public]
+      security: []
+      responses:
+        "200":
+          description: Plain-text pointers to the API and docs for AI agents.
+          content:
+            text/plain:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Problem"
+
   /v1/openapi.yaml:
     get:
       operationId: getOpenAPISpec
