@@ -11,6 +11,16 @@ It is built to be run by agents as much as by people. Every admin action is an A
 - Auth: OIDC access tokens (RS256, JWKS). See [Requirements](#requirements).
 - Payments: Stripe (Checkout, invoices, promotion codes, webhooks).
 
+## Set up with an agent
+
+Clone the repo, open it in your coding agent and paste this prompt:
+
+```text
+Set up this affiliate service for production on this server. Use the affiliate-setup skill in .claude/skills (or follow its steps if you cannot load skills). Ask me for the Launch Kit tenant-admin credentials and the domain; never print secrets.
+```
+
+The skills in `.claude/skills/` then cover the rest: `affiliate-program`, `affiliate-product`, `affiliate-partners`, `affiliate-payout`. They call the tools in `tools/`. Irreversible steps (approve, reject, suspend, payout run, mark paid) ask you first. See [AGENTS.md](AGENTS.md).
+
 ## Quickstart
 
 ```sh
@@ -27,7 +37,7 @@ Then sign in with an account that has `role: admin`, and create issuers, product
 
 ## Requirements
 
-- **OIDC provider.** The API accepts RS256 access tokens with `iss`, `aud`, `sub` and `exp`, plus an `email` claim for partners and `role: admin` for admins. It was built against Launch Kit, the upstream OIDC provider. The SPA expects Launch Kit's endpoint paths (`<issuer>/auth/authorize`, `/auth/token`, `/auth/logout`) and does not read OIDC discovery yet. Other providers need that change.
+- **OIDC provider.** The API accepts RS256 access tokens with `iss`, `aud`, `sub` and `exp`, plus an `email` claim for partners and `role: admin` for admins. It was built against [Launch Kit](https://github.com/jenslaufer/launch-kit), the upstream OIDC provider. The SPA expects Launch Kit's endpoint paths (`<issuer>/auth/authorize`, `/auth/token`, `/auth/logout`) and does not read OIDC discovery yet. Other providers need that change.
 - **Stripe.** You need one webhook endpoint and one restricted API key per Stripe account. See [Stripe setup](#stripe-setup).
 - **Docker** to run it, and **Go 1.27 plus Node** to develop it.
 
