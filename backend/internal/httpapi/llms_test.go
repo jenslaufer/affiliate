@@ -30,6 +30,9 @@ func TestLLMSTxtServed(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); ct != "text/plain; charset=utf-8" {
 		t.Errorf("content-type %q", ct)
 	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("cache-control %q", cc)
+	}
 	body := rec.Body.String()
 	for _, want := range []string{"# affiliate", "## API", "/v1/openapi.yaml", "client_credentials", "/v1/admin", "## Docs", "AGENTS.md", "## Operate with an agent", "tools/affiliate-admin.mjs"} {
 		if !strings.Contains(body, want) {

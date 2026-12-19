@@ -30,5 +30,6 @@ func llmsBaseURL(r *http.Request) string {
 
 func llmsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store") // the body echoes the request Host
 	_, _ = w.Write(llmsTxt(llmsBaseURL(r)))
 }
