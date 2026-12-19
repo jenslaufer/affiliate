@@ -121,28 +121,39 @@ test('every wrapper name is an operationId in api/openapi.yaml', () => {
   for (const w of WRAPPERS) assert.equal(typeof c[w], 'function', w)
 })
 
-test('CLI fetches a service token, calls the op, honours --base', async () => {
+test('CLI fetches a service token and calls the op on PUBLIC_BASE_URL', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aff-'))
   const env = path.join(dir, '.env')
   fs.writeFileSync(env, [
     `LAUNCH_KIT_URL=${base}`, 'LAUNCH_KIT_TENANT=acme', 'AFFILIATE_AGENT_CLIENT_ID=cid',
-    `AFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`, 'PUBLIC_BASE_URL=http://127.0.0.1:1', '',
+    `AFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`, `PUBLIC_BASE_URL=${base}`, '',
   ].join('\n'))
   const run = (...args) => new Promise((resolve) =>
     execFile('node', [CLI, ...args, '--env', env], (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })))
 
-  const ok = await run('listPartners', '--param', 'status=pending', '--base', base)
+  const ok = await run('listPartners', '--param', 'status=pending')
   assert.equal(ok.code, 0, ok.stderr)
   assert.deepEqual(JSON.parse(ok.stdout), { ok: true })
   assert.ok(requests.some((r) => r.url === '/v1/admin/partners?status=pending' && r.auth === `Bearer ${TOKEN}`))
 
-  const refused = await run('approvePartner', '--param', 'id=x', '--base', base)
+  const refused = await run('approvePartner', '--param', 'id=x')
   assert.notEqual(refused.code, 0)
   assert.match(refused.stderr, /needs confirm/)
 
   respond = () => [403, 'application/problem+json', '{"type":"forbidden","status":403}']
-  const bad = await run('listPartners', '--base', base)
+  const bad = await run('listPartners')
   assert.notEqual(bad.code, 0)
   assert.match(bad.stderr, /403/)
-  for (const out of [ok, refused, bad]) assert.ok(!(out.stdout + out.stderr).includes(SECRET) && !(out.stdout + out.stderr).includes(TOKEN))
+  const n = requests.length
+  const other = await run('listPartners', '--base', 'http://127.0.0.1:1')
+  assert.notEqual(other.code, 0)
+  assert.match(other.stderr, /--base/)
+  assert.equal(requests.length, n)
+
+  fs.appendFileSync(env, `AFFILIATE_AGENT_CLIENT_SECRET=${SECRET}-dup\n`)
+  const dup = await run('listPartners')
+  assert.notEqual(dup.code, 0)
+  assert.match(dup.stderr, /duplicate key AFFILIATE_AGENT_CLIENT_SECRET/)
+  assert.equal(requests.length, n)
+  for (const out of [ok, refused, bad, other, dup]) assert.ok(!(out.stdout + out.stderr).includes(SECRET) && !(out.stdout + out.stderr).includes(TOKEN))
 })

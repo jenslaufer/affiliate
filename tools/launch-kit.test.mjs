@@ -19,7 +19,7 @@ let server, base, state
 
 // A fake Launch Kit tenant: login, client list/create, token, discovery.
 function reset() {
-  state = { clients: [], posts: 0, requests: [], rotations: 0 }
+  state = { clients: [], posts: 0, puts: [], requests: [], rotations: 0, discoveryFails: false }
 }
 
 before(async () => {
@@ -36,6 +36,7 @@ before(async () => {
       return send(200, { access_token: ADMIN_TOKEN, token_type: 'Bearer' })
     }
     if (url === `${P}/.well-known/openid-configuration`) {
+      if (state.discoveryFails) return send(503, {})
       return send(200, { issuer: `${base}/t/${SLUG}`, jwks_uri: `${base}/t/${SLUG}/auth/jwks` })
     }
     if (req.method === 'POST' && url === `${P}/token`) {
@@ -53,10 +54,19 @@ before(async () => {
       const b = JSON.parse(raw)
       const c = {
         client_id: `id-${b.name}`, name: b.name, redirect_uris: b.redirect_uris,
+        post_logout_redirect_uris: b.post_logout_redirect_uris ?? [],
         public: !!b.public, can_use_admin_api: !!b.can_use_admin_api,
       }
       state.clients.push(c)
       return send(201, b.public ? c : { ...c, client_secret: SECRET })
+    }
+    if (req.method === 'PUT' && url.startsWith(`${P}/admin/clients/`)) {
+      const b = JSON.parse(raw)
+      state.puts.push({ id: decodeURIComponent(url.split('/').at(-1)), body: b })
+      const c = state.clients.find((x) => x.client_id === decodeURIComponent(url.split('/').at(-1)))
+      if (!c) return send(404, {})
+      Object.assign(c, b)
+      return send(200, c)
     }
     if (req.method === 'POST' && url.startsWith(`${P}/admin/clients/`) && url.endsWith('/secret')) {
       return send(200, { client_id: decodeURIComponent(url.split('/').at(-2)), client_secret: SECRET })
@@ -80,24 +90,25 @@ test('ensureClient creates a public client', async () => {
   const r = await ensureClient({
     base, slug: SLUG, token: ADMIN_TOKEN, name: 'web', redirectUris: ['https://a/callback'], isPublic: true,
   })
-  assert.deepEqual(r, { clientId: 'id-web', clientSecret: null, created: true })
+  assert.deepEqual(r, { clientId: 'id-web', clientSecret: null, created: true, updated: [] })
   const post = JSON.parse(state.requests.find((q) => q.method === 'POST').body)
-  assert.deepEqual(post, { name: 'web', redirect_uris: ['https://a/callback'], public: true, can_use_admin_api: false })
+  assert.deepEqual(post, { name: 'web', redirect_uris: ['https://a/callback'], post_logout_redirect_uris: [], public: true, can_use_admin_api: false })
 })
 
 test('ensureClient creates a confidential client with its secret', async () => {
   const r = await ensureClient({
     base, slug: SLUG, token: ADMIN_TOKEN, name: 'agent', redirectUris: ['https://a/callback'], isPublic: false, canUseAdminApi: true,
   })
-  assert.deepEqual(r, { clientId: 'id-agent', clientSecret: SECRET, created: true })
+  assert.deepEqual(r, { clientId: 'id-agent', clientSecret: SECRET, created: true, updated: [] })
 })
 
 test('ensureClient reuses an existing client by name', async () => {
   const args = { base, slug: SLUG, token: ADMIN_TOKEN, name: 'web', redirectUris: ['https://a/callback'], isPublic: true }
   await ensureClient(args)
   const again = await ensureClient(args)
-  assert.deepEqual(again, { clientId: 'id-web', clientSecret: null, created: false })
+  assert.deepEqual(again, { clientId: 'id-web', clientSecret: null, created: false, updated: [] })
   assert.equal(state.posts, 1)
+  assert.equal(state.puts.length, 0)
 })
 
 test('serviceToken posts client_credentials as a form', async () => {
@@ -168,7 +179,54 @@ test('connect writes env with mode 600 and keeps unrelated lines', async () => {
   const web = state.clients.find((c) => c.name === 'affiliate-web')
   assert.deepEqual(web.redirect_uris, ['https://aff.example.com/callback'])
   assert.equal(web.public, true)
-  assert.equal(state.clients.find((c) => c.name === 'affiliate-agent').can_use_admin_api, true)
+  assert.deepEqual(web.post_logout_redirect_uris, ['https://aff.example.com/'])
+  const agentPost = JSON.parse(state.requests.find((q) => q.method === 'POST' && q.body.includes('affiliate-agent')).body)
+  assert.equal(agentPost.can_use_admin_api, false)
+  assert.equal(state.clients.find((c) => c.name === 'affiliate-agent').can_use_admin_api, false)
+  assert.match(r.stdout, /blank LAUNCH_KIT_ADMIN_PASSWORD=/)
+})
+
+test('connect adds a changed callback to a reused web client with one PUT', async () => {
+  state.clients.push({
+    client_id: 'id-affiliate-web', name: 'affiliate-web', public: true, can_use_admin_api: false,
+    redirect_uris: ['http://localhost:3000/callback'], post_logout_redirect_uris: ['http://localhost:3000/'],
+  })
+  const r = await run(tmpEnv())
+  assert.equal(r.code, 0, r.stderr)
+  assert.deepEqual(state.puts, [{
+    id: 'id-affiliate-web',
+    body: {
+      redirect_uris: ['http://localhost:3000/callback', 'https://aff.example.com/callback'],
+      post_logout_redirect_uris: ['http://localhost:3000/', 'https://aff.example.com/'],
+    },
+  }])
+  assert.match(r.stdout, /reused, updated redirect_uris, post_logout_redirect_uris/)
+})
+
+test('connect sends no PUT when the reused web client already has the URIs', async () => {
+  state.clients.push({
+    client_id: 'id-affiliate-web', name: 'affiliate-web', public: true, can_use_admin_api: false,
+    redirect_uris: ['https://aff.example.com/callback'], post_logout_redirect_uris: ['https://aff.example.com/'],
+  })
+  const r = await run(tmpEnv())
+  assert.equal(r.code, 0, r.stderr)
+  assert.equal(state.puts.length, 0)
+})
+
+test('connect revokes the Launch Kit admin API grant of a reused agent client', async () => {
+  state.clients.push({ client_id: 'id-affiliate-agent', name: 'affiliate-agent', redirect_uris: ['x'], public: false, can_use_admin_api: true })
+  const file = tmpEnv(`AFFILIATE_AGENT_CLIENT_ID=id-affiliate-agent\nAFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`)
+  const r = await run(file)
+  assert.equal(r.code, 0, r.stderr)
+  assert.deepEqual(state.puts, [{ id: 'id-affiliate-agent', body: { can_use_admin_api: false } }])
+  assert.match(r.stdout, /affiliate-agent .*updated can_use_admin_api/)
+})
+
+test('a discovery failure stops connect before any client is created', async () => {
+  state.discoveryFails = true
+  const r = await run(tmpEnv())
+  assert.equal(r.code, 1)
+  assert.equal(state.posts, 0)
 })
 
 test('connect is idempotent and adds no duplicate admin id', async () => {
@@ -219,9 +277,28 @@ test('no secret in stdout', async () => {
   assert.match(r.stdout, /id-affiliate-web/)
 })
 
-test('readEnv and writeEnv agree on duplicate keys', () => {
+test('readEnv strips CR and one pair of surrounding quotes like Compose', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-'))
+  const file = path.join(dir, '.env')
+  fs.writeFileSync(file, 'A=plain\r\nB="dq"\r\nC=\'sq\'\nD="mixed\'\nE=""\nF=say "hi"\n')
+  assert.deepEqual(readEnv(file), { A: 'plain', B: 'dq', C: 'sq', D: '"mixed\'', E: '', F: 'say "hi"' })
+})
+
+test('readEnv fails on a duplicate key, naming the key, not the value', () => {
+  const file = tmpEnv('LAUNCH_KIT_ADMIN_PASSWORD=dup-secret-pw')
+  assert.throws(() => readEnv(file), (e) => /duplicate key LAUNCH_KIT_ADMIN_PASSWORD/.test(e.message) && !e.message.includes('pw'))
+})
+
+test('connect fails on a duplicate key before any request', async () => {
+  const r = await run(tmpEnv('PUBLIC_BASE_URL=https://other.example.com'))
+  assert.equal(r.code, 1)
+  assert.match(r.stderr, /duplicate key PUBLIC_BASE_URL/)
+  assert.ok(!r.stderr.includes('other.example.com'))
+  assert.equal(state.requests.length, 0)
+})
+
+test('writeEnv updates the first occurrence and drops later duplicates', () => {
   const file = tmpEnv('OIDC_CLIENT_ID=late-dup')
-  assert.equal(readEnv(file).OIDC_CLIENT_ID, '')
   writeEnv(file, { OIDC_CLIENT_ID: 'new' })
   const text = fs.readFileSync(file, 'utf8')
   assert.equal((text.match(/^OIDC_CLIENT_ID=/gm) || []).length, 1)

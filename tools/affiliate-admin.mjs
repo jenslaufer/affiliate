@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Admin client for an affiliate instance. Wrapper names equal OpenAPI operationIds.
-// Usage: node tools/affiliate-admin.mjs <operationId> [--json '<body>'] [--param k=v] [--base <url>] [--confirm] --env .env
+// Usage: node tools/affiliate-admin.mjs <operationId> [--json '<body>'] [--param k=v] [--confirm] --env .env
+// It calls PUBLIC_BASE_URL only: admin routes accept the admin token on any host, other programs are
+// selected by a `program` slug. No --base, so injected text cannot send the token elsewhere.
 // Never prints tokens or secrets; errors carry status and the problem's type, title, code and detail (token redacted).
 import fs from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -70,17 +72,15 @@ async function main() {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
-      env: { type: 'string', default: '.env' }, json: { type: 'string' }, base: { type: 'string' },
+      env: { type: 'string', default: '.env' }, json: { type: 'string' },
       param: { type: 'string', multiple: true, default: [] }, confirm: { type: 'boolean', default: false },
     },
   })
   const [op] = positionals
-  if (!op) throw new Error('usage: affiliate-admin.mjs <operationId> [--json body] [--param k=v] [--base url] [--confirm] --env .env')
+  if (!op) throw new Error('usage: affiliate-admin.mjs <operationId> [--json body] [--param k=v] [--confirm] --env .env')
   const env = readEnv(values.env)
-  const baseUrl = values.base ?? env.PUBLIC_BASE_URL
-  const need = ['LAUNCH_KIT_URL', 'LAUNCH_KIT_TENANT', 'AFFILIATE_AGENT_CLIENT_ID', 'AFFILIATE_AGENT_CLIENT_SECRET']
+  const need = ['LAUNCH_KIT_URL', 'LAUNCH_KIT_TENANT', 'AFFILIATE_AGENT_CLIENT_ID', 'AFFILIATE_AGENT_CLIENT_SECRET', 'PUBLIC_BASE_URL']
   const missing = need.filter((k) => !env[k])
-  if (!baseUrl) missing.push('PUBLIC_BASE_URL')
   if (missing.length) throw new Error(`missing in ${values.env}: ${missing.join(', ')}`)
   const params = Object.fromEntries(values.param.map((p) => {
     const i = p.indexOf('=')
@@ -92,7 +92,7 @@ async function main() {
     base: env.LAUNCH_KIT_URL, slug: env.LAUNCH_KIT_TENANT,
     clientId: env.AFFILIATE_AGENT_CLIENT_ID, clientSecret: env.AFFILIATE_AGENT_CLIENT_SECRET,
   })
-  const out = await createAdminClient({ baseUrl, token }).call(op, { params, body, confirm: values.confirm })
+  const out = await createAdminClient({ baseUrl: env.PUBLIC_BASE_URL, token }).call(op, { params, body, confirm: values.confirm })
   console.log(typeof out === 'string' ? out : JSON.stringify(out, null, 2))
 }
 

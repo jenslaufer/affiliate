@@ -26,15 +26,31 @@ export async function adminLogin({ base, slug, email, password }) {
   return { token: r.access_token }
 }
 
-export async function ensureClient({ base, slug, token, name, redirectUris, isPublic, canUseAdminApi = false }) {
+// Reuses a client by name. On reuse it revokes an admin API grant the caller did not ask for and, with
+// syncUris, adds missing redirect and post-logout URIs. Launch Kit's PUT keeps omitted fields.
+export async function ensureClient({ base, slug, token, name, redirectUris, postLogoutUris = [], isPublic, canUseAdminApi = false, syncUris = false }) {
   const list = await call('GET', authUrl(base, slug, '/admin/clients'), { token })
   const found = list.find((c) => c.name === name)
-  if (found) return { clientId: found.client_id, clientSecret: null, created: false }
-  const r = await call('POST', authUrl(base, slug, '/clients'), {
-    token,
-    json: { name, redirect_uris: redirectUris, public: isPublic, can_use_admin_api: canUseAdminApi },
-  })
-  return { clientId: r.client_id, clientSecret: r.client_secret ?? null, created: true }
+  if (!found) {
+    const r = await call('POST', authUrl(base, slug, '/clients'), {
+      token,
+      json: { name, redirect_uris: redirectUris, post_logout_redirect_uris: postLogoutUris, public: isPublic, can_use_admin_api: canUseAdminApi },
+    })
+    return { clientId: r.client_id, clientSecret: r.client_secret ?? null, created: true, updated: [] }
+  }
+  const patch = {}
+  const merge = (have, want) => (want.every((u) => have.includes(u)) ? null : [...have, ...want.filter((u) => !have.includes(u))])
+  if (syncUris) {
+    const ru = merge(found.redirect_uris ?? [], redirectUris)
+    const pl = merge(found.post_logout_redirect_uris ?? [], postLogoutUris)
+    if (ru) patch.redirect_uris = ru
+    if (pl) patch.post_logout_redirect_uris = pl
+  }
+  if (found.can_use_admin_api && !canUseAdminApi) patch.can_use_admin_api = false
+  if (Object.keys(patch).length) {
+    await call('PUT', authUrl(base, slug, `/admin/clients/${encodeURIComponent(found.client_id)}`), { token, json: patch })
+  }
+  return { clientId: found.client_id, clientSecret: null, created: false, updated: Object.keys(patch) }
 }
 
 export async function serviceToken({ base, slug, clientId, clientSecret }) {
@@ -49,12 +65,15 @@ export async function discovery({ base, slug }) {
   return { issuer: r.issuer, jwks_uri: r.jwks_uri }
 }
 
-// First occurrence of a key wins, like writeEnv, which updates the first occurrence.
+// Values as Docker Compose reads them: a trailing CR and one pair of surrounding quotes are stripped.
+// A duplicate key throws (naming the key, never its value): Compose and these tools would disagree.
 export function readEnv(file) {
   const env = {}
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
-    if (m && !(m[1] in env)) env[m[1]] = m[2]
+    const m = line.replace(/\r$/, '').match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
+    if (!m) continue
+    if (m[1] in env) throw new Error(`duplicate key ${m[1]} in ${file}: keep one line`)
+    env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, '$2')
   }
   return env
 }
@@ -88,11 +107,15 @@ async function connect(file, { rotate = false } = {}) {
   if (missing.length) throw new Error(`missing in ${file}: ${missing.join(', ')}`)
   const base = env.LAUNCH_KIT_URL
   const slug = env.LAUNCH_KIT_TENANT
-  const callback = `${env.PUBLIC_BASE_URL.replace(/\/$/, '')}/callback`
+  const origin = env.PUBLIC_BASE_URL.replace(/\/$/, '')
+  const callback = `${origin}/callback`
 
+  // Discovery first: a failure after creating the agent client would lose its one-time secret.
+  const { issuer, jwks_uri } = await discovery({ base, slug })
   const { token } = await adminLogin({ base, slug, email: env.LAUNCH_KIT_ADMIN_EMAIL, password: env.LAUNCH_KIT_ADMIN_PASSWORD })
-  const web = await ensureClient({ base, slug, token, name: 'affiliate-web', redirectUris: [callback], isPublic: true })
-  const agent = await ensureClient({ base, slug, token, name: 'affiliate-agent', redirectUris: [callback], isPublic: false, canUseAdminApi: true })
+  const web = await ensureClient({ base, slug, token, name: 'affiliate-web', redirectUris: [callback], postLogoutUris: [`${origin}/`], isPublic: true, syncUris: true })
+  // affiliate needs only client_credentials (aud == sub, listed in ADMIN_CLIENT_IDS), never Launch Kit's admin API.
+  const agent = await ensureClient({ base, slug, token, name: 'affiliate-agent', redirectUris: [callback], isPublic: false })
 
   // A reused confidential client shows its secret never again: keep the one already in the env.
   let agentSecret = agent.clientSecret ?? (env.AFFILIATE_AGENT_CLIENT_ID === agent.clientId ? env.AFFILIATE_AGENT_CLIENT_SECRET : '')
@@ -104,7 +127,6 @@ async function connect(file, { rotate = false } = {}) {
     throw new Error(`client affiliate-agent (${agent.clientId}) exists but its secret is not in ${file}. Rerun with --rotate-agent-secret to issue a new one. Rotation invalidates the old secret: anything else using it stops working.`)
   }
 
-  const { issuer, jwks_uri } = await discovery({ base, slug })
   const adminIds = (env.ADMIN_CLIENT_IDS || '').split(',').map((s) => s.trim()).filter(Boolean)
   if (!adminIds.includes(agent.clientId)) adminIds.push(agent.clientId)
 
@@ -120,9 +142,11 @@ async function connect(file, { rotate = false } = {}) {
     AFFILIATE_AGENT_CLIENT_ID: agent.clientId,
     AFFILIATE_AGENT_CLIENT_SECRET: agentSecret,
   })
-  console.log(`affiliate-web   ${web.clientId} (${web.created ? 'created' : 'reused'})`)
-  console.log(`affiliate-agent ${agent.clientId} (${agent.created ? 'created' : 'reused'})`)
+  const status = (c) => (c.created ? 'created' : c.updated.length ? `reused, updated ${c.updated.join(', ')}` : 'reused')
+  console.log(`affiliate-web   ${web.clientId} (${status(web)})`)
+  console.log(`affiliate-agent ${agent.clientId} (${status(agent)})`)
   console.log(`wrote ${file}`)
+  console.log('Now blank LAUNCH_KIT_ADMIN_PASSWORD= in the env file; a rerun asks for it again.')
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
