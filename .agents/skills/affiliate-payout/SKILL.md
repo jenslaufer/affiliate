@@ -5,7 +5,7 @@ description: Run the monthly affiliate payout - preview, create payouts, export 
 
 # Monthly payout
 
-Run after the month ends, once holding periods have passed. Run only for a closed period. Do each program separately.
+`program` is a slug from `listPrograms` (the admin program's slug is `ADMIN_PROGRAM_SLUG`). An unknown slug returns 404 `not_found`. Run after the month ends, once holding periods have passed. Run only for a closed period. Do each program separately.
 
 ## 1. Preview
 

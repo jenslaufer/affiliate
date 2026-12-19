@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { adminLogin, ensureClient, serviceToken, discovery } from './launch-kit.mjs'
+import { adminLogin, ensureClient, serviceToken, discovery, readEnv, writeEnv } from './launch-kit.mjs'
 
 const CLI = fileURLToPath(new URL('./launch-kit.mjs', import.meta.url))
 const SLUG = 'acme'
@@ -196,4 +196,20 @@ test('no secret in stdout', async () => {
     assert.ok(!r.stdout.includes(s) && !r.stderr.includes(s), `leaked ${s}`)
   }
   assert.match(r.stdout, /id-affiliate-web/)
+})
+
+test('readEnv and writeEnv agree on duplicate keys', () => {
+  const file = tmpEnv('OIDC_CLIENT_ID=late-dup')
+  assert.equal(readEnv(file).OIDC_CLIENT_ID, '')
+  writeEnv(file, { OIDC_CLIENT_ID: 'new' })
+  const text = fs.readFileSync(file, 'utf8')
+  assert.equal((text.match(/^OIDC_CLIENT_ID=/gm) || []).length, 1)
+  assert.equal(readEnv(file).OIDC_CLIENT_ID, 'new')
+})
+
+test('writeEnv tightens the file mode before writing', () => {
+  const file = tmpEnv()
+  fs.chmodSync(file, 0o644)
+  writeEnv(file, { AFFILIATE_AGENT_CLIENT_SECRET: SECRET })
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600)
 })

@@ -49,28 +49,36 @@ export async function discovery({ base, slug }) {
   return { issuer: r.issuer, jwks_uri: r.jwks_uri }
 }
 
+// First occurrence of a key wins, like writeEnv, which updates the first occurrence.
 export function readEnv(file) {
   const env = {}
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
-    if (m) env[m[1]] = m[2]
+    if (m && !(m[1] in env)) env[m[1]] = m[2]
   }
   return env
 }
 
-// Update existing KEY= lines in place, append missing keys, keep everything else.
-function writeEnv(file, values) {
+// Update the first KEY= line in place, drop later duplicates of written keys, append missing keys,
+// keep everything else. The file is mode 600 before any secret reaches it.
+export function writeEnv(file, values) {
   const lines = fs.readFileSync(file, 'utf8').split('\n')
   if (lines.at(-1) === '') lines.pop()
   const pending = new Map(Object.entries(values))
-  const out = lines.map((line) => {
+  const seen = new Set()
+  const out = []
+  for (const line of lines) {
     const key = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=/)?.[1]
-    if (key && pending.has(key)) { const v = pending.get(key); pending.delete(key); return `${key}=${v}` }
-    return line
-  })
+    if (key && key in values) {
+      if (seen.has(key)) continue
+      seen.add(key)
+      pending.delete(key)
+      out.push(`${key}=${values[key]}`)
+    } else out.push(line)
+  }
   for (const [k, v] of pending) out.push(`${k}=${v}`)
-  fs.writeFileSync(file, out.join('\n') + '\n', { mode: 0o600 })
   fs.chmodSync(file, 0o600)
+  fs.writeFileSync(file, out.join('\n') + '\n', { mode: 0o600 })
 }
 
 async function connect(file) {

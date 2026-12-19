@@ -21,7 +21,7 @@ Ask the human for the real data. Note the returned `id`.
 
 ## 2. Product
 
-`app_key` must equal `metadata.app` in the product's Stripe checkout. `stripe_account` is a name from `STRIPE_ACCOUNTS`.
+`app_key` must equal `metadata.app` in the product's Stripe checkout. `stripe_account` is a name from `STRIPE_ACCOUNTS`; an unconfigured name returns 422 `unknown_stripe_account` (local test mode: see `affiliate-setup` step 8).
 
 ```sh
 node tools/affiliate-admin.mjs createProduct --env .env --json '{
@@ -37,11 +37,11 @@ Optional: `stripe_coupon_id` (for partner codes), `partner_headline`, `partner_p
 
 ```sh
 node tools/affiliate-admin.mjs createRule --env .env --param id=<product id> --json '{
-  "kind": "percent", "value_bp": 2000, "recurring": true, "cap_months": 12, "valid_from": "2026-12-19"
+  "kind": "percent", "value_bp": 2000, "recurring": true, "cap_months": 12, "valid_from": "2026-12-19T00:00:00Z"
 }'
 ```
 
-`value_bp` is basis points (2000 = 20 %). Fixed amount: `"kind":"fixed","value_amount":{"amount":500,"currency":"EUR"}`. Money is minor units.
+`valid_from` is an RFC3339 timestamp. `value_bp` is basis points (2000 = 20 %). Fixed amount: `"kind":"fixed","value_amount":{"amount":500,"currency":"EUR"}`. Money is minor units.
 
 ## 4. Verify
 
@@ -50,4 +50,4 @@ node tools/affiliate-admin.mjs listProducts --env .env
 node tools/affiliate-admin.mjs listRules --env .env --param id=<product id>
 ```
 
-The product is `active` and the rule appears. Its partner page is `<host>/p/<slug>`.
+`listProducts` and `listRules` return arrays. The product is `active` and the rule appears. Its partner page is `<host>/p/<slug>`.

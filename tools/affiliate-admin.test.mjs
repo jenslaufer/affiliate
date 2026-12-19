@@ -74,8 +74,8 @@ test('payout run dry_run passes without confirm', async () => {
   assert.equal(requests[0].url, '/v1/admin/payout-runs')
 })
 
-test('problem responses surface type and status, not secrets', async () => {
-  respond = () => [401, 'application/problem+json', JSON.stringify({ type: 'unauthorized', title: 'Bad token', status: 401, detail: TOKEN })]
+test('problem responses surface type and status, redact the token', async () => {
+  respond = () => [401, 'application/problem+json', JSON.stringify({ type: 'unauthorized', title: 'Bad token', status: 401, detail: `rejected ${TOKEN} here` })]
   const c = createAdminClient({ baseUrl: base, token: TOKEN })
   await assert.rejects(c.listPartners(), (e) => {
     assert.equal(e.status, 401)
@@ -83,8 +83,28 @@ test('problem responses surface type and status, not secrets', async () => {
     assert.match(e.message, /status 401/)
     assert.match(e.message, /unauthorized/)
     assert.ok(!e.message.includes(TOKEN) && !/bearer/i.test(e.message))
+    assert.match(e.message, /rejected \[redacted\] here/)
     return true
   })
+})
+
+test('problem code and detail appear in the error', async () => {
+  respond = () => [422, 'application/problem+json', JSON.stringify({ type: 'about:blank', title: 'Unprocessable', code: 'unknown_stripe_account', detail: "can't decode JSON body" })]
+  const c = createAdminClient({ baseUrl: base, token: TOKEN })
+  await assert.rejects(c.createProduct({ body: {} }), (e) => {
+    assert.match(e.message, /status 422/)
+    assert.match(e.message, /unknown_stripe_account/)
+    assert.match(e.message, /can't decode JSON body/)
+    return true
+  })
+})
+
+test('operations outside the wrapper set are refused before any request', async () => {
+  const c = createAdminClient({ baseUrl: base, token: TOKEN })
+  for (const op of ['createAdjustment', 'deletePartnerRate', 'unblockReferral', 'setPartnerTax', 'nope']) {
+    await assert.rejects(c.call(op, { params: { id: 'x' }, body: {} }), /unknown operation/)
+  }
+  assert.equal(requests.length, 0)
 })
 
 test('non-JSON responses come back as raw text', async () => {

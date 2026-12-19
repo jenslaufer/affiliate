@@ -10,7 +10,7 @@ Affiliate service: partner links and codes, Stripe webhooks, commission ledger, 
 - `node --test tools/` — tests of the operator tools (`tools/`, no deps).
 - `make e2e` — Playwright against a real backend and a mock OIDC. Needs `npx playwright install chromium`. Not part of `make check`.
 
-Operator skills for running an instance: `.claude/skills/affiliate-*`. Keep their commands in step with `tools/`.
+Operator skills for running an instance: `.agents/skills/affiliate-*` (Claude Code reads them via the `.claude/skills` symlink). Keep their commands in step with `tools/`.
 
 ## Rules
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Admin client for an affiliate instance. Wrapper names equal OpenAPI operationIds.
 // Usage: node tools/affiliate-admin.mjs <operationId> [--json '<body>'] [--param k=v] [--base <url>] [--confirm] --env .env
-// Never prints tokens or secrets; errors carry status and problem type only.
+// Never prints tokens or secrets; errors carry status and the problem's type, title, code and detail (token redacted).
 import fs from 'node:fs'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
@@ -35,7 +35,7 @@ const needsConfirm = (op, body) => IRREVERSIBLE.has(op) || (op === 'createPayout
 
 export function createAdminClient({ baseUrl, token }) {
   async function call(op, { params = {}, body, confirm = false } = {}) {
-    const entry = OPERATIONS[op]
+    const entry = WRAPPERS.includes(op) ? OPERATIONS[op] : undefined
     if (!entry) throw new Error(`unknown operation: ${op}`)
     if (needsConfirm(op, body) && confirm !== true) throw new Error(`${op}: needs confirm`)
     const rest = { ...params }
@@ -55,7 +55,8 @@ export function createAdminClient({ baseUrl, token }) {
     if (!res.ok) {
       let p = {}
       try { p = JSON.parse(text) } catch { /* not a problem document */ }
-      const err = new Error(`${op} failed: status ${res.status}${p.type ? ` type ${p.type}` : ''}${p.title ? ` (${p.title})` : ''}`)
+      const field = (k) => (typeof p[k] === 'string' && p[k] ? ` ${k} ${p[k].split(token).join('[redacted]')}` : '')
+      const err = new Error(`${op} failed: status ${res.status}${field('type')}${field('title')}${field('code')}${field('detail')}`)
       err.status = res.status
       err.type = p.type
       throw err

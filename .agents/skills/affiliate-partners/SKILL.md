@@ -12,7 +12,7 @@ node tools/affiliate-admin.mjs listPartners --env .env --param status=applied
 node tools/affiliate-admin.mjs getPartner --env .env --param id=<partner id>
 ```
 
-Add `--param program=<slug>` to scope to one program. Statuses: `applied`, `active`, `rejected`, `suspended`.
+`listPartners` returns `{"items": [...]}`. Add `--param program=<slug>` to scope to one program. Statuses: `applied`, `active`, `rejected`, `suspended`.
 
 ## 2. Decide (irreversible)
 
