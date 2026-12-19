@@ -88,7 +88,8 @@ func TestConfigureAdminProgramSlugConflict(t *testing.T) {
 
 func TestAdminHostFromBaseURL(t *testing.T) {
 	for in, want := range map[string]string{
-		"https://Aff.Example.com:8443/x/": "aff.example.com:8443",
+		"https://Aff.Example.com:8443/x/": "aff.example.com",
+		"http://localhost:8080":           "localhost",
 		"https://a.test":                  "a.test",
 		"":                                "",
 		"not a url":                       "",

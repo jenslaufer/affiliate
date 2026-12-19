@@ -158,13 +158,13 @@ const (
 	seedHost = "affiliate.solytics.de"
 )
 
-// AdminHost returns the lowercased host[:port] of publicBaseURL, or "" when it is empty or unparsable.
+// AdminHost returns the lowercased hostname (no port) of publicBaseURL, as the program registry matches hosts without port, or "" when it is empty or unparsable.
 func AdminHost(publicBaseURL string) string {
 	u, err := url.Parse(publicBaseURL)
 	if err != nil {
 		return ""
 	}
-	return strings.ToLower(u.Host)
+	return strings.ToLower(u.Hostname())
 }
 
 // ConfigureAdminProgram renames the seed admin program from env: each non-empty slug, name and
