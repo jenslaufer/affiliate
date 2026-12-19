@@ -86,6 +86,8 @@ async function main() {
   if (!agent.AFFILIATE_AGENT_CLIENT_ID && Object.keys(env).some(isAgentKey)) {
     throw new Error(`agent keys found in ${values.env}: run \`node tools/launch-kit.mjs connect --env ${values.env}\` to move them to ${agentFile}`)
   }
+  const left = Object.keys(env).filter(isAgentKey)
+  if (left.length) console.error(`warning: ${values.env} still holds ${left.join(', ')}: run connect to move them to ${agentFile}`)
   const missing = [
     ...['PUBLIC_BASE_URL'].filter((k) => !env[k]).map((k) => `${k} in ${values.env}`),
     ...['LAUNCH_KIT_URL', 'LAUNCH_KIT_TENANT', 'AFFILIATE_AGENT_CLIENT_ID', 'AFFILIATE_AGENT_CLIENT_SECRET'].filter((k) => !agent[k]).map((k) => `${k} in ${agentFile}`),

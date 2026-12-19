@@ -99,6 +99,8 @@ export function writeEnv(file, values, { remove = [] } = {}) {
   const pending = new Map(Object.entries(values))
   const seen = new Set()
   const out = []
+  // A value that would not read back the same (inline comment, edge whitespace, leading quote) is quoted.
+  const fmt = (v) => (/\s#/.test(v) || /^\s|\s$/.test(v) || /^["']/.test(v) ? `"${v}"` : v)
   for (const line of lines) {
     const key = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=/)?.[1]
     if (key && remove.includes(key)) continue
@@ -106,10 +108,10 @@ export function writeEnv(file, values, { remove = [] } = {}) {
       if (seen.has(key)) continue
       seen.add(key)
       pending.delete(key)
-      out.push(`${key}=${values[key]}`)
+      out.push(`${key}=${fmt(values[key])}`)
     } else out.push(line)
   }
-  for (const [k, v] of pending) out.push(`${k}=${v}`)
+  for (const [k, v] of pending) out.push(`${k}=${fmt(v)}`)
   fs.chmodSync(file, 0o600)
   fs.writeFileSync(file, out.join('\n') + '\n', { mode: 0o600 })
 }
@@ -119,13 +121,27 @@ async function connect(file, agentFile, { rotate = false } = {}) {
   const agentEnv = readAgentEnv(agentFile)
 
   // Migration: agent keys that an older setup left in .env move to .env.agent (values never printed).
-  // The agent file is written first, so a failure cannot lose a value.
+  // An empty value in .env.agent (copied from the example) counts as absent. A key leaves .env only
+  // when its value is safe in .env.agent: the agent file is written first, so a failure loses nothing.
   const stray = Object.keys(env).filter(isAgentKey)
   if (stray.length) {
-    writeEnv(agentFile, Object.fromEntries(stray.filter((k) => !(k in agentEnv)).map((k) => [k, env[k]])))
-    writeEnv(file, {}, { remove: stray })
-    for (const k of stray) agentEnv[k] ??= env[k]
-    console.log(`moved ${stray.join(', ')} from ${file} to ${agentFile}`)
+    const carry = {}
+    const drop = []
+    const conflicts = []
+    for (const k of stray) {
+      if (!env[k] || agentEnv[k] === env[k]) drop.push(k)
+      else if (!agentEnv[k]) { carry[k] = env[k]; drop.push(k) }
+      else conflicts.push(k)
+    }
+    if (Object.keys(carry).length) writeEnv(agentFile, carry)
+    if (drop.length) writeEnv(file, {}, { remove: drop })
+    Object.assign(agentEnv, carry)
+    if (Object.keys(carry).length) console.log(`moved ${Object.keys(carry).join(', ')} from ${file} to ${agentFile}`)
+    for (const k of conflicts) console.log(`${k} differs in ${file} and ${agentFile}: kept both, remove the stale one`)
+    if (!agentEnv.LAUNCH_KIT_ADMIN_PASSWORD && agentEnv.AFFILIATE_AGENT_CLIENT_ID && agentEnv.AFFILIATE_AGENT_CLIENT_SECRET) {
+      console.log('migrated; nothing else to do (type LAUNCH_KIT_ADMIN_PASSWORD into the agent file to rerun connect)')
+      return
+    }
   }
 
   const need = [

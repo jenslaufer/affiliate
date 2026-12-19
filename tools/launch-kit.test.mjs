@@ -232,6 +232,55 @@ test('connect moves legacy agent keys from .env to .env.agent without printing v
   for (const s of [SECRET, 'hunter2-pw']) assert.ok(!r.stdout.includes(s) && !r.stderr.includes(s), 'leaked')
 })
 
+test('migration fills an empty-keyed .env.agent from .env and loses nothing', async () => {
+  state.clients.push({ client_id: 'id-affiliate-agent', name: 'affiliate-agent', redirect_uris: [], public: false })
+  const file = tmpEnv(`AFFILIATE_AGENT_CLIENT_ID=id-affiliate-agent\nAFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`, { legacy: true })
+  fs.writeFileSync(agentFileOf(file), 'LAUNCH_KIT_URL=\nLAUNCH_KIT_TENANT=\nLAUNCH_KIT_ADMIN_EMAIL=\nLAUNCH_KIT_ADMIN_PASSWORD=\nAFFILIATE_AGENT_CLIENT_ID=\nAFFILIATE_AGENT_CLIENT_SECRET=\n', { mode: 0o600 })
+  const r = await run(file)
+  assert.equal(r.code, 0, r.stderr)
+  const a = parseEnv(agentFileOf(file))
+  assert.equal(a.LAUNCH_KIT_URL, base)
+  assert.equal(a.AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.ok(!Object.keys(parseEnv(file)).some((k) => /^(AFFILIATE_AGENT_|LAUNCH_KIT_)/.test(k)))
+})
+
+test('migration keeps both files when a key holds different non-empty values', async () => {
+  const file = tmpEnv(`AFFILIATE_AGENT_CLIENT_SECRET=${SECRET}`, { legacy: true })
+  fs.writeFileSync(agentFileOf(file), 'AFFILIATE_AGENT_CLIENT_SECRET=other-secret\n', { mode: 0o600 })
+  const r = await run(file)
+  assert.match(r.stdout, /AFFILIATE_AGENT_CLIENT_SECRET differs/)
+  assert.equal(parseEnv(file).AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.ok(!r.stdout.includes(SECRET) && !r.stdout.includes('other-secret'))
+})
+
+test('migration alone exits 0 when the password is blank and the agent client is present', async () => {
+  const file = tmpEnv('', { legacy: true })
+  writeEnv(file, { LAUNCH_KIT_ADMIN_PASSWORD: '', AFFILIATE_AGENT_CLIENT_ID: 'id-affiliate-agent', AFFILIATE_AGENT_CLIENT_SECRET: SECRET })
+  const r = await run(file)
+  assert.equal(r.code, 0, r.stderr)
+  assert.match(r.stdout, /migrated; nothing else to do/)
+  assert.equal(state.requests.length, 0)
+  assert.equal(parseEnv(agentFileOf(file)).AFFILIATE_AGENT_CLIENT_SECRET, SECRET)
+  assert.ok(!('AFFILIATE_AGENT_CLIENT_SECRET' in parseEnv(file)))
+})
+
+test('migration with a blank password and no agent client still asks for the password', async () => {
+  const file = tmpEnv('', { legacy: true })
+  writeEnv(file, { LAUNCH_KIT_ADMIN_PASSWORD: '' })
+  const r = await run(file)
+  assert.equal(r.code, 1)
+  assert.match(r.stderr, /LAUNCH_KIT_ADMIN_PASSWORD/)
+})
+
+test('writeEnv quotes values that would not round-trip', () => {
+  const file = tmpEnv()
+  const vals = { A: 'pw # not a comment', B: ' lead', C: '"q', D: 'plain#ok' }
+  writeEnv(file, vals)
+  const e = readEnv(file)
+  for (const k of Object.keys(vals)) assert.equal(e[k], vals[k], k)
+  assert.match(fs.readFileSync(file, 'utf8'), /^D=plain#ok$/m)
+})
+
 test('connect adds a changed callback to a reused web client with one PUT', async () => {
   state.clients.push({
     client_id: 'id-affiliate-web', name: 'affiliate-web', public: true, can_use_admin_api: false,

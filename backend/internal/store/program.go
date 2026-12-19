@@ -186,9 +186,18 @@ func ConfigureAdminProgram(ctx context.Context, db *sql.DB, slug, name, host str
 			return err
 		}
 		if p.Slug != seedSlug || p.Name != seedName || len(p.Hosts) != 1 || p.Hosts[0] != seedHost {
-			if (slug != "" && slug != p.Slug) || (name != "" && name != p.Name) ||
-				(host != "" && (len(p.Hosts) != 1 || p.Hosts[0] != host)) {
-				slog.Info("admin program env values ignored: the program was edited")
+			var differs []string
+			if slug != "" && slug != p.Slug {
+				differs = append(differs, "slug")
+			}
+			if name != "" && name != p.Name {
+				differs = append(differs, "name")
+			}
+			if host != "" && (len(p.Hosts) != 1 || p.Hosts[0] != host) {
+				differs = append(differs, "host")
+			}
+			if len(differs) > 0 {
+				slog.Info("admin program env values ignored: the program was edited", "fields", strings.Join(differs, ","))
 			}
 			return nil
 		}

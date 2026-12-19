@@ -115,7 +115,7 @@ func TestConfigureAdminProgramLogsIgnoredEnv(t *testing.T) {
 	if err := store.ConfigureAdminProgram(t.Context(), db, "acme", "", ""); err != nil {
 		t.Fatal(err)
 	}
-	if got := buf.String(); strings.Count(got, "ignored") != 1 || !strings.Contains(got, "level=INFO") {
+	if got := buf.String(); strings.Count(got, "ignored") != 1 || !strings.Contains(got, "level=INFO") || !strings.Contains(got, "fields=slug") || strings.Contains(got, "acme") {
 		t.Fatalf("log = %q, want one INFO line", got)
 	}
 	buf.Reset()
