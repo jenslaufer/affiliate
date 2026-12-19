@@ -121,8 +121,8 @@ func hostname(host string) string {
 }
 
 // requiresProgram reports whether path is served per program. Webhooks (resolved by Stripe
-// account) and the spec document do not need a host program; neither do /healthz and /s.js,
-// which are not under /v1/.
+// account) and the spec document do not need a host program; neither do /healthz, /s.js and
+// /llms.txt, which are not under /v1/.
 func requiresProgram(path string) bool {
 	return strings.HasPrefix(path, "/v1/") && !strings.HasPrefix(path, "/v1/webhooks/") && path != "/v1/openapi.yaml"
 }

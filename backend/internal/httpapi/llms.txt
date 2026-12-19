@@ -4,7 +4,7 @@
 
 ## API
 
-- [OpenAPI spec]({{.}}/v1/openapi.yaml): every endpoint and schema.
+- [OpenAPI spec](@BASE_URL@/v1/openapi.yaml): every endpoint and schema.
 - Auth: a Launch Kit service client with the `client_credentials` grant. Admin routes live under `/v1/admin`.
 
 ## Docs
