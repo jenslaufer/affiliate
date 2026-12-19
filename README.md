@@ -139,7 +139,7 @@ The upstream instance runs behind a shared Caddy reverse proxy on an external Do
 - `docker-compose.prod.yml` publishes no ports, attaches both services to `deploy_default` with the aliases `affiliate-api` and `affiliate-web`, and mounts `./data:/data`. Set `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in the server's `.env`.
 - The server's `.env` (mode 600) needs everything under [Environment variables](#environment-variables), notably `OIDC_AUDIENCE`, `OIDC_CLIENT_ID`, `TERMS_VERSION`, `TRUSTED_PROXIES` (the proxy network's subnet, see [docs/integration.md](docs/integration.md#deployment-behind-caddy)) and `OIDC_ISSUER_ORIGIN`.
 - The API container runs as uid 10001: run `chown 10001:10001 data` on the host once. The web container runs as uid 101.
-- Caddy: [deploy/Caddyfile.snippet](deploy/Caddyfile.snippet) is an example site block. `/v1/*`, `/s.js` and `/healthz` go to `affiliate-api:8080`, the rest to `affiliate-web:8080`.
+- Caddy: [deploy/Caddyfile.snippet](deploy/Caddyfile.snippet) is an example site block. `/v1/*`, `/s.js`, `/healthz` and `/llms.txt` go to `affiliate-api:8080`, the rest to `affiliate-web:8080`.
 - The API image has no shell. The healthcheck is `/affiliate healthcheck`.
 - Seed data: `affiliate seed --file <path>` upserts programs, issuers and products from a JSON file (format: `backend/cmd/affiliate/seed.go`).
 - Partner terms: the default program shows the terms in `frontend/src/locales/*.json` (`terms.*`); the German source is `docs/partner-terms-2026-11-24.de.md`. They are the upstream operator's terms. Set your own per program (`terms_text`, `terms_version`). A changed text needs a new `TERMS_VERSION`, so partners accept it again.

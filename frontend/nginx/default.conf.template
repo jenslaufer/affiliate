@@ -17,7 +17,7 @@ server {
     # API paths, for a setup without a front proxy (docker compose up): the SPA calls /v1 on its
     # own origin. Behind Caddy these paths go to affiliate-api directly and never reach nginx.
     # The variable defers the DNS lookup, so nginx starts even while affiliate-api is down.
-    location ~ ^/(v1/|s\.js$|healthz$) {
+    location ~ ^/(v1/|s\.js$|healthz$|llms\.txt$) {
         resolver 127.0.0.11 valid=10s;
         set $api http://affiliate-api:8080;
         proxy_pass $api;

@@ -1,9 +1,9 @@
 # Example Caddy site block. Caddy, affiliate-api and affiliate-web share the external network deploy_default.
-# The backend serves exactly these paths: /v1/* (incl. /v1/openapi.yaml), /s.js, /healthz.
+# The backend serves exactly these paths: /v1/* (incl. /v1/openapi.yaml), /s.js, /healthz, /llms.txt.
 affiliate.example.com {
     encode zstd gzip
     header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    @api path /v1/* /s.js /healthz
+    @api path /v1/* /s.js /healthz /llms.txt
     reverse_proxy @api affiliate-api:8080
     reverse_proxy affiliate-web:8080
 }

@@ -1,0 +1,19 @@
+# affiliate
+
+> Affiliate service: partner links and codes, Stripe webhooks, commission ledger, monthly payouts.
+
+## API
+
+- [OpenAPI spec]({{.}}/v1/openapi.yaml): every endpoint and schema.
+- Auth: a Launch Kit service client with the `client_credentials` grant. Admin routes live under `/v1/admin`.
+
+## Docs
+
+- [README](https://github.com/jenslaufer/affiliate/blob/main/README.md): what the service does and how to run it.
+- [Integration guide](https://github.com/jenslaufer/affiliate/blob/main/docs/integration.md): connect a product.
+- [AGENTS.md](https://github.com/jenslaufer/affiliate/blob/main/AGENTS.md): rules for agents working with this service.
+
+## Operate with an agent
+
+- Skills in `.claude/skills/` cover the admin tasks.
+- Admin client: `tools/affiliate-admin.mjs`.
