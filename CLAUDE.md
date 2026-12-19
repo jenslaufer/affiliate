@@ -7,7 +7,10 @@ Affiliate service: partner links and codes, Stripe webhooks, commission ledger, 
 - `make check` — regenerate, lint, test, fail on stale generated code. Run before every commit.
 - `make gen` — after any change to `api/openapi.yaml`.
 - `cd frontend && npm test` — Vitest unit tests (part of `make check`).
+- `node --test tools/*.test.mjs` — tests of the operator tools (`tools/`, no deps).
 - `make e2e` — Playwright against a real backend and a mock OIDC. Needs `npx playwright install chromium`. Not part of `make check`.
+
+Operator skills for running an instance: `.agents/skills/affiliate-*` (Claude Code reads them via the `.claude/skills` symlink). Keep their commands in step with `tools/`.
 
 ## Rules
 

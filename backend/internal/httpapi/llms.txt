@@ -15,5 +15,5 @@
 
 ## Operate with an agent
 
-- Skills in `.claude/skills/` cover the admin tasks.
+- Skills in `.agents/skills/` cover the admin tasks.
 - Admin client: `tools/affiliate-admin.mjs`.
