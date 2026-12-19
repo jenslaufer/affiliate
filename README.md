@@ -21,14 +21,7 @@ curl localhost:8080/healthz   # API
 # then browse to http://localhost:3000 (SPA; it reaches the API through /v1)
 ```
 
-Every `/v1` request resolves to a program by its `Host` header. A fresh database contains one default program (slug `solytics`), bound to the upstream host `affiliate.solytics.de`. Point it at your own host once, then restart the API:
-
-```sh
-echo '{"programs":[{"slug":"solytics","name":"My Program","hosts":["localhost"]}]}' > seed.json
-docker compose cp seed.json affiliate-api:/data/seed.json
-docker compose exec affiliate-api /affiliate seed --file /data/seed.json
-docker compose restart affiliate-api
-```
+Every `/v1` request resolves to a program by its `Host` header. A fresh database contains one default admin program (slug `solytics`), bound to the upstream host `affiliate.solytics.de`. Name it for your deployment before the first start: set `PUBLIC_BASE_URL` (its host becomes the program's host), `ADMIN_PROGRAM_SLUG` and `ADMIN_PROGRAM_NAME` in `.env`, then start (or restart) the API. The rename applies once, while the program still has its original values.
 
 Then sign in with an account that has `role: admin`, and create issuers, products, commission rules and further programs in the admin UI. To connect a product, follow [docs/integration.md](docs/integration.md).
 
@@ -98,7 +91,7 @@ One instance runs several fully separate programs. A **program is the tenant**: 
 - **Branding.** A program sets `primary_color`, `background_color`, `text_color` (`#RRGGBB`) and a `font`. The SPA applies them as role tokens via CSSOM (`src/program.js`), so the CSP `style-src 'self'` holds. Fonts come only from the fixed, self-hosted list in `frontend/public/fonts` (`system` and `fredoka`; Fredoka is OFL, see `public/fonts/OFL.txt`); no external font URL is loaded.
 - **Admin.** One admin (role `admin` in the `affiliate` Launch Kit tenant) manages every program. `/v1/admin` verifies tokens against the `solytics` program's client on any host; an admin role in another program's tenant counts for nothing (401 on `/v1/admin`, `is_admin: false`). Agents and scripts use a Launch Kit service client of the `affiliate` tenant instead of a user login: its client_credentials token is an admin when its client ID is in `ADMIN_CLIENT_IDS` (never on `/v1/me`, which needs an email). The admin SPA has a program switcher that scopes the partner, product and payout lists, and a **Programs** view to create and edit programs (`GET/POST /v1/admin/programs`, `PUT /v1/admin/programs/{id}`).
 - **Add a program and host.** Create it in the admin Programs view (or `POST /v1/admin/programs`) with a `slug`, one or more `hosts`, the program's Launch Kit OIDC client (`oidc_issuer`, `oidc_jwks_uri` — both https — `oidc_client_id`, `oidc_audience`), `terms_version`, and branding. Point the new host's DNS and the reverse proxy at this instance. A host belongs to exactly one program; a reused host is rejected (`409 host_taken`).
-- **Default program.** Migration `006_programs.sql` creates the program `solytics` on host `affiliate.solytics.de` and moves pre-existing data into it. `serve` fills its empty OIDC and terms fields from the `OIDC_*` and `TERMS_VERSION` env (`ConfigureLegacyProgram`). It is the admin program. Change its hosts as shown in the [Quickstart](#quickstart).
+- **Default program.** Migration `006_programs.sql` creates the program `solytics` on host `affiliate.solytics.de` and moves pre-existing data into it. `serve` fills its empty OIDC and terms fields from the `OIDC_*` and `TERMS_VERSION` env (`ConfigureLegacyProgram`). It is the admin program. On start, `ConfigureAdminProgram` renames it from `ADMIN_PROGRAM_SLUG`, `ADMIN_PROGRAM_NAME` and the host of `PUBLIC_BASE_URL`, but only while its slug, name and hosts are still the migration's values (`solytics`, `Solytics`, `affiliate.solytics.de`). Once an admin edited it, or an earlier start renamed it, env no longer changes it. A slug that another program holds stops the start with an error. Empty variables change nothing.
 
 ## Environment variables
 
@@ -108,7 +101,9 @@ Copy `.env.example` to `.env`. The service refuses to start without `TERMS_VERSI
 |---|---|---|
 | `LISTEN_ADDR` | `:8080` | Listen address. |
 | `DATABASE_PATH` | `/data/affiliate.db` in the image | SQLite file. No `#` or `?` in the path. |
-| `PUBLIC_BASE_URL` | none | Public URL of the service. |
+| `PUBLIC_BASE_URL` | none | Public URL of the service. Its host also becomes the admin program's host on a fresh database. |
+| `ADMIN_PROGRAM_SLUG` | none | Renames the default admin program's slug (`solytics`) on a fresh database only. |
+| `ADMIN_PROGRAM_NAME` | none | Renames the default admin program's name (`Solytics`) on a fresh database only. |
 | `OIDC_ISSUER` | none | Token issuer of the legacy `solytics` program (Launch Kit). Seeds that program; other programs store their own. |
 | `OIDC_JWKS_URI` | none | JWKS URL for RS256 keys, `solytics` program. Refreshed every 5 minutes. |
 | `OIDC_CLIENT_ID` | none | Public PKCE client ID of the `solytics` program, returned by `GET /v1/program` so the SPA can sign in. |

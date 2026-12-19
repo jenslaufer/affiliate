@@ -83,10 +83,14 @@ func serve(cfg config.Config) error {
 	defer db.Close()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	// Seed the legacy single-tenant env into the 'solytics' program created by migration 006.
+	// Seed the legacy single-tenant env into the admin program created by migration 006.
 	if err := store.ConfigureLegacyProgram(ctx, db, cfg.OIDCIssuer, cfg.OIDCJWKSURI, cfg.OIDCClientID,
 		cfg.OIDCAudience, cfg.TermsVersion); err != nil {
-		return fmt.Errorf("configure solytics program: %w", err)
+		return fmt.Errorf("configure admin program OIDC: %w", err)
+	}
+	if err := store.ConfigureAdminProgram(ctx, db, cfg.AdminProgramSlug, cfg.AdminProgramName,
+		store.AdminHost(cfg.PublicBaseURL)); err != nil {
+		return fmt.Errorf("configure admin program: %w", err)
 	}
 	reg := program.New(ctx, nil, cfg.AdminClientIDs...)
 	if err := reg.Load(db); err != nil {

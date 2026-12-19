@@ -121,3 +121,13 @@ func TestLoadAdminClientIDs(t *testing.T) {
 		t.Fatalf("AdminClientIDs = %q, want [a b]", cfg.AdminClientIDs)
 	}
 }
+
+func TestLoadAdminProgram(t *testing.T) {
+	cfg, err := Load(env(map[string]string{"TERMS_VERSION": "v", "ADMIN_PROGRAM_SLUG": "acme", "ADMIN_PROGRAM_NAME": "Acme Partners"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.AdminProgramSlug != "acme" || cfg.AdminProgramName != "Acme Partners" {
+		t.Fatalf("got %q %q", cfg.AdminProgramSlug, cfg.AdminProgramName)
+	}
+}
