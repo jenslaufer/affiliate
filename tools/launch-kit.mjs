@@ -49,7 +49,7 @@ export async function discovery({ base, slug }) {
   return { issuer: r.issuer, jwks_uri: r.jwks_uri }
 }
 
-function readEnv(file) {
+export function readEnv(file) {
   const env = {}
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/)
