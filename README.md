@@ -16,7 +16,7 @@ It is built to be run by agents as much as by people. Every admin action is an A
 Clone the repo, open it in your coding agent and paste this prompt:
 
 ```text
-Set up this affiliate service for production on this server. Use the affiliate-setup skill in .agents/skills (or follow its steps if you cannot load skills). Ask me for the Launch Kit tenant-admin credentials and the domain; never print secrets.
+Set up this affiliate service for production on this server. Use the affiliate-setup skill in .agents/skills (or follow its steps if you cannot load skills). Ask me for the Launch Kit URL, tenant, admin email and domain; I type the password into .env myself. Never print secrets.
 ```
 
 The skills in `.agents/skills/` (Claude Code reads them via the `.claude/skills` symlink) then cover the rest: `affiliate-program`, `affiliate-product`, `affiliate-partners`, `affiliate-payout`. They call the tools in `tools/`. Irreversible steps (approve, reject, suspend, payout run, mark paid) ask you first. See [AGENTS.md](AGENTS.md).

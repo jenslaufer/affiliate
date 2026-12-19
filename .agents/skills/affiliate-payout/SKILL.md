@@ -5,7 +5,7 @@ description: Run the monthly affiliate payout - preview, create payouts, export 
 
 # Monthly payout
 
-`program` is a slug from `listPrograms` (the examples use `acme`: use your own) (the admin program's slug is `ADMIN_PROGRAM_SLUG`). An unknown slug returns 404 `not_found`. Run after the month ends, once holding periods have passed. Run only for a closed period. Do each program separately.
+`program` is a slug from `listPrograms` (the examples use `acme`; the admin program's slug is `ADMIN_PROGRAM_SLUG`). An unknown slug returns 404 `not_found`. Run after the month ends, once holding periods have passed. Run only for a closed period. Do each program separately.
 
 ## 1. Preview
 
@@ -28,10 +28,10 @@ It books matured entries and assigns credit-note numbers. A rerun creates nothin
 ## 3. Export
 
 ```sh
-node tools/affiliate-admin.mjs exportPayoutsCsv --env .env --param period=2026-11 --param program=acme > /tmp/payouts-2026-11.csv
+(umask 077; node tools/affiliate-admin.mjs exportPayoutsCsv --env .env --param period=2026-11 --param program=acme > "$HOME/payouts-2026-11.csv")
 ```
 
-The CSV holds unpaid payouts only. It contains IBANs: it goes to a file outside the repo. Never print it, never commit it, delete it after the transfers. The human pays each row by SEPA transfer from the issuer's bank account. You do not move money.
+The CSV holds unpaid payouts only. It contains IBANs: it goes to a file outside the repo, readable by you only (`umask 077`). Never print it, never commit it, delete it after the transfers. The human pays each row by SEPA transfer from the issuer's bank account. You do not move money.
 
 ## 4. Mark paid (irreversible)
 

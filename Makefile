@@ -13,7 +13,7 @@ test:
 	cd backend && go test ./...
 	if [ -f snippet/package.json ]; then cd snippet && npm test; fi
 	cd frontend && npm test
-	node --test tools/
+	node --test tools/*.test.mjs
 
 check: gen lint test
 	git diff --exit-code -- backend/internal/api frontend/src/api/schema.d.ts

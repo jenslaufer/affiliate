@@ -5,7 +5,7 @@ Self-hosted partner and affiliate program for SaaS products on Stripe: partner l
 ## Commands
 
 - `make check` — regenerate, lint, test. Run before every commit.
-- `node --test tools/` — tests of the operator tools.
+- `node --test tools/*.test.mjs` — tests of the operator tools.
 
 ## Rules
 

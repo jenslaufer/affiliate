@@ -31,6 +31,8 @@ node tools/affiliate-admin.mjs createProduct --env .env --json '{
 }'
 ```
 
+The product belongs to the admin program. For another program add `--param program=<slug>`.
+
 Optional: `stripe_coupon_id` (for partner codes), `partner_headline`, `partner_pitch` (array of lines), `logo_url`, `brand_color`. Change with `updateProduct --param id=<id> --json '<full body>'`.
 
 ## 3. Commission rule
